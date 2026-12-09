@@ -40,6 +40,18 @@ struct FABLocomotionParams
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Air", meta = (ClampMin = "0", ClampMax = "5"))
 	float AirDrag = 0.1f;
 
+	/** How fast the body stops sliding when it rests on the ground with no hands touching (per second). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ground", meta = (ClampMin = "0"))
+	float GroundFriction = 12.f;
+
+	/** Below this horizontal speed on the ground, the body stops completely (cm/s). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ground", meta = (ClampMin = "0"))
+	float GroundStopSpeed = 10.f;
+
+	/** Surfaces whose normal Z is at least this count as ground (0.7 = up to ~45 degree slopes). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ground", meta = (ClampMin = "0", ClampMax = "1"))
+	float WalkableFloorZ = 0.7f;
+
 	/** Launch velocity = averaged push velocity * this, on releasing a surface. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Jump", meta = (ClampMin = "0"))
 	float JumpMultiplier = 1.5f;

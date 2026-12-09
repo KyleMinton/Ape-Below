@@ -50,6 +50,7 @@ public:
 	FVector BodyCenter = FVector::ZeroVector;
 	FABSolverHand Hands[2];
 	bool bTouching = false;
+	bool bOnGround = false;   // body sphere resting on a walkable surface
 
 private:
 	FVector ToWorld(const FABLocomotionInput& Input, const FVector& Local) const;
