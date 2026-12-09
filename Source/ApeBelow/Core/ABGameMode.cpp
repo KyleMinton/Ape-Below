@@ -3,6 +3,7 @@
 #include "Core/ABPlayerController.h"
 #include "Core/ABPlayerState.h"
 #include "Core/ABNetDebug.h"
+#include "Player/ABVRPawn.h"
 #include "ApeBelow.h"
 
 AABGameMode::AABGameMode()
@@ -10,7 +11,8 @@ AABGameMode::AABGameMode()
 	GameStateClass = AABGameState::StaticClass();
 	PlayerStateClass = AABPlayerState::StaticClass();
 	PlayerControllerClass = AABPlayerController::StaticClass();
-	// DefaultPawnClass stays ADefaultPawn until AABVRPawn exists (milestone 6).
+	// Use BP_ABGameMode (a Blueprint child) to swap in BP_ABVRPawn with input assets assigned.
+	DefaultPawnClass = AABVRPawn::StaticClass();
 }
 
 void AABGameMode::PostLogin(APlayerController* NewPlayer)

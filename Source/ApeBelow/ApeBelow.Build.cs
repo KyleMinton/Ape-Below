@@ -15,7 +15,9 @@ public class ApeBelow : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"InputCore",
-			"EnhancedInput"
+			"EnhancedInput",
+			"HeadMountedDisplay",
+			"XRBase"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
