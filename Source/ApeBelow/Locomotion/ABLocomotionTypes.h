@@ -25,20 +25,20 @@ struct FABLocomotionParams
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hands", meta = (ClampMin = "1"))
 	float HandRadius = 5.f;
 
-	/** Hands are clamped to this distance from the head. */
+	/** Hands are clamped to this distance from the head. Genre standard: 150. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hands", meta = (ClampMin = "20"))
-	float MaxArmLength = 85.f;
+	float MaxArmLength = 150.f;
 
-	/** A hand held at a surface farther than this from its real position lets go. */
+	/** A hand held at a surface farther than this from its real position lets go. Genre standard: 100. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hands", meta = (ClampMin = "1"))
-	float UnstickDistance = 30.f;
+	float UnstickDistance = 100.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Air")
-	float Gravity = 980.f;
+	float Gravity = 981.f;
 
-	/** Fraction of velocity lost per second in the air. */
+	/** Fraction of velocity lost per second in the air. Genre standard: 0. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Air", meta = (ClampMin = "0", ClampMax = "5"))
-	float AirDrag = 0.1f;
+	float AirDrag = 0.f;
 
 	/** How fast the body stops sliding when it rests on the ground with no hands touching (per second). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ground", meta = (ClampMin = "0"))
@@ -52,20 +52,25 @@ struct FABLocomotionParams
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Ground", meta = (ClampMin = "0", ClampMax = "1"))
 	float WalkableFloorZ = 0.7f;
 
-	/** Launch velocity = averaged push velocity * this, on releasing a surface. */
+	/**
+	 * While a hand touches, if the averaged recent speed exceeds VelocityLimit, the body is given
+	 * velocity = average * JumpMultiplier (capped at MaxJumpSpeed). That velocity carries on after release.
+	 * Genre standard: 1.1.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Jump", meta = (ClampMin = "0"))
-	float JumpMultiplier = 1.5f;
+	float JumpMultiplier = 1.1f;
 
-	/** Below this release speed you just let go, no multiplier. */
+	/** Averaged speed (cm/s) needed before pushes start adding momentum. Genre standard: 30. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Jump", meta = (ClampMin = "0"))
-	float MinJumpSpeed = 120.f;
+	float VelocityLimit = 30.f;
 
+	/** Speed cap (cm/s) for momentum from pushes. Genre standard: 650. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Jump", meta = (ClampMin = "0"))
 	float MaxJumpSpeed = 650.f;
 
-	/** How many recent steps are averaged to compute release velocity. */
+	/** Steps averaged for push velocity (10 steps at 120 Hz = about 8 frames at 90 Hz). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Jump", meta = (ClampMin = "1", ClampMax = "32"))
-	int32 VelocityHistorySteps = 8;
+	int32 VelocityHistorySteps = 10;
 
 	/** Max slide iterations when the body hits something. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Simulation", meta = (ClampMin = "1", ClampMax = "6"))

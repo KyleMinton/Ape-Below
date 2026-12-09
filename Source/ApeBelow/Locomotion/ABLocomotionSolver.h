@@ -33,7 +33,8 @@ struct FABSolverHand
  *  3. Each hand sweeps toward its real position. A hand that hits a surface stays there;
  *     the difference to the real hand is how far the player pushed.
  *  4. The body moves by the opposite of that push (average of touching hands).
- *  5. On letting go of all surfaces, the body launches with the averaged recent velocity.
+ *  5. While touching, fast pushes set the body's velocity (averaged push * multiplier), so
+ *     momentum carries through runs and jumps.
  *
  * There is no grabbing: walls and ledges are climbed only by pushing off them.
  */
