@@ -10,6 +10,17 @@ FVector FABLocomotionSolver::ToWorld(const FABLocomotionInput& Input, const FVec
 	return Playspace + Input.PlayspaceRotation.RotateVector(Local);
 }
 
+FVector FABLocomotionSolver::HandTarget(int32 Index, const FABLocomotionInput& Input, const FABLocomotionParams& Params) const
+{
+	const FVector Target = ToWorld(Input, Input.HandLocal[Index]);
+	const FVector FromHead = Target - BodyCenter;
+	if (FromHead.SizeSquared() > FMath::Square(Params.MaxArmLength))
+	{
+		return BodyCenter + FromHead.GetSafeNormal() * Params.MaxArmLength;
+	}
+	return Target;
+}
+
 void FABLocomotionSolver::Reset(const FVector& PlayspaceOrigin, const FABLocomotionInput& Input, const FABLocomotionParams& Params)
 {
 	Playspace = PlayspaceOrigin;
@@ -71,14 +82,8 @@ void FABLocomotionSolver::UpdateHand(int32 Index, const FABLocomotionInput& Inpu
 	FABSolverHand& Hand = Hands[Index];
 	OutPush = FVector::ZeroVector;
 
-	// Where the real hand is, clamped to arm length from the head.
 	const FVector Head = BodyCenter;
-	FVector Target = ToWorld(Input, Input.HandLocal[Index]);
-	const FVector FromHead = Target - Head;
-	if (FromHead.SizeSquared() > FMath::Square(Params.MaxArmLength))
-	{
-		Target = Head + FromHead.GetSafeNormal() * Params.MaxArmLength;
-	}
+	const FVector Target = HandTarget(Index, Input, Params);
 	Hand.Target = Target;
 
 	// If the drawn hand drifted too far from the real one, start again from the head.
@@ -169,7 +174,7 @@ void FABLocomotionSolver::Step(const FABLocomotionInput& Input, const FABLocomot
 	{
 		if (!Hands[i].bTouching)
 		{
-			Hands[i].Position = Hands[i].Target = ToWorld(Input, Input.HandLocal[i]);
+			Hands[i].Position = Hands[i].Target = HandTarget(i, Input, Params);
 		}
 	}
 

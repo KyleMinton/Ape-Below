@@ -3,8 +3,6 @@
 #include "CoreMinimal.h"
 #include "ABLocomotionTypes.generated.h"
 
-class UPhysicalMaterial;
-
 /** Every tunable locomotion number. Lives inside UABLocomotionSettings; units are cm, seconds. */
 USTRUCT(BlueprintType)
 struct FABLocomotionParams
@@ -99,7 +97,6 @@ struct FABSweepHit
 	FVector Location = FVector::ZeroVector;   // sphere centre at impact
 	FVector Normal = FVector::UpVector;
 	float PenetrationDepth = 0.f;
-	TWeakObjectPtr<UPhysicalMaterial> PhysMaterial;
 };
 
 /** Sweep a sphere of Radius from Start to End. Returns true and fills OutHit on a blocking hit. */

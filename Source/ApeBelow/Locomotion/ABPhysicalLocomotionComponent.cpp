@@ -37,7 +37,6 @@ bool UABPhysicalLocomotionComponent::SweepSphere(const FVector& Start, const FVe
 	}
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(ABLocomotionSweep), false, GetOwner());
-	Params.bReturnPhysicalMaterial = true;
 
 	FCollisionObjectQueryParams ObjectParams;
 	ObjectParams.AddObjectTypesToQuery(ECC_WorldStatic);
@@ -54,7 +53,6 @@ bool UABPhysicalLocomotionComponent::SweepSphere(const FVector& Start, const FVe
 	OutHit.Location = Hit.Location;
 	OutHit.Normal = Hit.Normal.GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
 	OutHit.PenetrationDepth = Hit.PenetrationDepth;
-	OutHit.PhysMaterial = Hit.PhysMaterial;
 	return true;
 }
 

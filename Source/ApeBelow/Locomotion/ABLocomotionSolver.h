@@ -54,6 +54,9 @@ public:
 private:
 	FVector ToWorld(const FABLocomotionInput& Input, const FVector& Local) const;
 
+	/** Real hand position in the world, clamped to arm length from the head. */
+	FVector HandTarget(int32 Index, const FABLocomotionInput& Input, const FABLocomotionParams& Params) const;
+
 	/** Moves the body sphere by Delta with sliding; returns the movement actually made. */
 	FVector MoveBody(const FVector& Delta, const FABLocomotionParams& Params, const FABSweepFunction& Sweep, FVector* OutLastNormal);
 

@@ -24,6 +24,9 @@ AABVRPawn::AABVRPawn()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	bReplicates = true;
+	// Movement is simulated by the owning client. Until Phase 2 sends it to the server,
+	// don't let the server's copy overwrite the client's position.
+	SetReplicatingMovement(false);
 	AutoPossessAI = EAutoPossessAI::Disabled;
 
 	BodyCollision = CreateDefaultSubobject<USphereComponent>(TEXT("BodyCollision"));
