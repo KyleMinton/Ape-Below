@@ -140,10 +140,22 @@ void FABLocomotionSolver::Step(const FABLocomotionInput& Input, const FABLocomot
 		FVector Normal = FVector::ZeroVector;
 		const FVector Moved = MoveBody(Velocity * Dt, Params, Sweep, &Normal);
 		Playspace += Moved;
+		bOnGround = !Normal.IsZero() && Normal.Z >= Params.WalkableFloorZ;
 		if (!Normal.IsZero())
 		{
 			// Hit something: lose the velocity into the surface (slide along it).
 			Velocity = FVector::VectorPlaneProject(Velocity, Normal);
+		}
+		if (bOnGround)
+		{
+			// Resting on the ground: friction stops horizontal sliding.
+			FVector Horizontal(Velocity.X, Velocity.Y, 0.f);
+			Horizontal *= FMath::Max(0.f, 1.f - Params.GroundFriction * Dt);
+			if (Horizontal.SizeSquared() < FMath::Square(Params.GroundStopSpeed))
+			{
+				Horizontal = FVector::ZeroVector;
+			}
+			Velocity = FVector(Horizontal.X, Horizontal.Y, FMath::Max(Velocity.Z, 0.f));
 		}
 	}
 
