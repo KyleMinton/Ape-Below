@@ -212,12 +212,11 @@ void AABVRPawn::DrawTrackingDebug() const
 	const FVector R = ActiveSource->GetHandTransform(EABHand::Right).GetLocation();
 
 	GEngine->AddOnScreenDebugMessage(9001, 0.f, FColor::Cyan, FString::Printf(
-		TEXT("Source: %s | Head %s | Speed %.0f cm/s | Touch L%d R%d | Climb L%d R%d"),
+		TEXT("Source: %s | Head %s | Speed %.0f cm/s | Touch L%d R%d"),
 		bUsingXR ? TEXT("OpenXR") : TEXT("Simulated"),
 		*ActiveSource->GetHeadTransform().GetLocation().ToCompactString(),
 		Locomotion->GetVelocity().Size(),
-		Locomotion->IsHandTouching(EABHand::Left) ? 1 : 0, Locomotion->IsHandTouching(EABHand::Right) ? 1 : 0,
-		Locomotion->IsHandClimbing(EABHand::Left) ? 1 : 0, Locomotion->IsHandClimbing(EABHand::Right) ? 1 : 0));
+		Locomotion->IsHandTouching(EABHand::Left) ? 1 : 0, Locomotion->IsHandTouching(EABHand::Right) ? 1 : 0));
 	GEngine->AddOnScreenDebugMessage(9002, 0.f, FColor::Green, FString::Printf(
 		TEXT("Left  grip %.2f trig %.2f tracked %d | %s"),
 		ActiveSource->GetGrip(EABHand::Left), ActiveSource->GetTrigger(EABHand::Left),

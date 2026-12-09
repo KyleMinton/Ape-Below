@@ -13,7 +13,6 @@ struct FABLocomotionInput
 	FVector HeadLocal = FVector::ZeroVector;
 	FVector HandLocal[2] = { FVector::ZeroVector, FVector::ZeroVector };
 
-	float Grip[2] = { 0.f, 0.f };
 };
 
 /** State of one simulated hand. */
@@ -22,8 +21,6 @@ struct FABSolverHand
 	FVector Position = FVector::ZeroVector;   // world, where the hand is drawn
 	FVector Target = FVector::ZeroVector;     // world, where the real hand is
 	bool bTouching = false;
-	bool bAnchored = false;                   // latched onto a climbable surface
-	FVector Anchor = FVector::ZeroVector;
 };
 
 /**
@@ -37,13 +34,14 @@ struct FABSolverHand
  *     the difference to the real hand is how far the player pushed.
  *  4. The body moves by the opposite of that push (average of touching hands).
  *  5. On letting go of all surfaces, the body launches with the averaged recent velocity.
+ *
+ * There is no grabbing: walls and ledges are climbed only by pushing off them.
  */
 class APEBELOW_API FABLocomotionSolver
 {
 public:
 	void Reset(const FVector& PlayspaceOrigin, const FABLocomotionInput& Input, const FABLocomotionParams& Params);
-	void Step(const FABLocomotionInput& Input, const FABLocomotionParams& Params, float Dt,
-		const FABSweepFunction& Sweep, const FABClimbableFunction& IsClimbable);
+	void Step(const FABLocomotionInput& Input, const FABLocomotionParams& Params, float Dt, const FABSweepFunction& Sweep);
 
 	bool IsInitialized() const { return bInitialized; }
 
@@ -60,7 +58,7 @@ private:
 	FVector MoveBody(const FVector& Delta, const FABLocomotionParams& Params, const FABSweepFunction& Sweep, FVector* OutLastNormal);
 
 	void UpdateHand(int32 Index, const FABLocomotionInput& Input, const FABLocomotionParams& Params,
-		const FABSweepFunction& Sweep, const FABClimbableFunction& IsClimbable, FVector& OutPush);
+		const FABSweepFunction& Sweep, FVector& OutPush);
 
 	void PushHistory(const FVector& StepVelocity, int32 MaxSize);
 	FVector AverageHistory() const;

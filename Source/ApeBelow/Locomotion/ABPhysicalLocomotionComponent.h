@@ -43,9 +43,6 @@ public:
 	bool IsHandTouching(EABHand Hand) const { return Solver.Hands[Hand == EABHand::Left ? 0 : 1].bTouching; }
 
 	UFUNCTION(BlueprintPure, Category = "Ape Below|Locomotion")
-	bool IsHandClimbing(EABHand Hand) const { return Solver.Hands[Hand == EABHand::Left ? 0 : 1].bAnchored; }
-
-	UFUNCTION(BlueprintPure, Category = "Ape Below|Locomotion")
 	FVector GetVelocity() const { return Solver.Velocity; }
 
 	UFUNCTION(BlueprintPure, Category = "Ape Below|Locomotion")

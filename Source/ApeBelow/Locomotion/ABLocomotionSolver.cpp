@@ -66,7 +66,7 @@ FVector FABLocomotionSolver::MoveBody(const FVector& Delta, const FABLocomotionP
 }
 
 void FABLocomotionSolver::UpdateHand(int32 Index, const FABLocomotionInput& Input, const FABLocomotionParams& Params,
-	const FABSweepFunction& Sweep, const FABClimbableFunction& IsClimbable, FVector& OutPush)
+	const FABSweepFunction& Sweep, FVector& OutPush)
 {
 	FABSolverHand& Hand = Hands[Index];
 	OutPush = FVector::ZeroVector;
@@ -80,19 +80,6 @@ void FABLocomotionSolver::UpdateHand(int32 Index, const FABLocomotionInput& Inpu
 		Target = Head + FromHead.GetSafeNormal() * Params.MaxArmLength;
 	}
 	Hand.Target = Target;
-
-	// Climbing: a latched hand stays put while grip is held, pulling or pushing the body.
-	if (Hand.bAnchored)
-	{
-		if (Input.Grip[Index] >= Params.ClimbGripThreshold && FVector::Dist(Hand.Anchor, Target) <= Params.MaxArmLength)
-		{
-			Hand.Position = Hand.Anchor;
-			Hand.bTouching = true;
-			OutPush = Hand.Anchor - Target;
-			return;
-		}
-		Hand.bAnchored = false;
-	}
 
 	// If the drawn hand drifted too far from the real one, start again from the head.
 	FVector From = Hand.Position;
@@ -115,12 +102,6 @@ void FABLocomotionSolver::UpdateHand(int32 Index, const FABLocomotionInput& Inpu
 			: Hit.Location + Hit.Normal * Skin;
 		Hand.bTouching = true;
 		OutPush = Hand.Position - Target;
-
-		if (Input.Grip[Index] >= Params.ClimbGripThreshold && IsClimbable && IsClimbable(Hit))
-		{
-			Hand.bAnchored = true;
-			Hand.Anchor = Hand.Position;
-		}
 	}
 	else
 	{
@@ -129,8 +110,7 @@ void FABLocomotionSolver::UpdateHand(int32 Index, const FABLocomotionInput& Inpu
 	}
 }
 
-void FABLocomotionSolver::Step(const FABLocomotionInput& Input, const FABLocomotionParams& Params, float Dt,
-	const FABSweepFunction& Sweep, const FABClimbableFunction& IsClimbable)
+void FABLocomotionSolver::Step(const FABLocomotionInput& Input, const FABLocomotionParams& Params, float Dt, const FABSweepFunction& Sweep)
 {
 	if (!bInitialized || Dt <= 0.f)
 	{
@@ -168,7 +148,7 @@ void FABLocomotionSolver::Step(const FABLocomotionInput& Input, const FABLocomot
 	FVector TotalPush = FVector::ZeroVector;
 	for (int32 i = 0; i < 2; ++i)
 	{
-		UpdateHand(i, Input, Params, Sweep, IsClimbable, Push[i]);
+		UpdateHand(i, Input, Params, Sweep, Push[i]);
 		if (Hands[i].bTouching)
 		{
 			++Touching;

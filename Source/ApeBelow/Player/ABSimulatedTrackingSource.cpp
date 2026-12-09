@@ -46,7 +46,6 @@ void UABSimulatedTrackingSource::UpdateSimulation(float DeltaTime)
 	if (PC->IsInputKeyDown(EKeys::S)) { Depth -= 1.f; }
 
 	const FVector Delta(Depth * HandDepthSpeed * DeltaTime, MouseX * HandMouseSpeed, MouseY * HandMouseSpeed);
-	const bool bGripKey = PC->IsInputKeyDown(EKeys::G);
 
 	if (bLeft)
 	{
@@ -56,9 +55,6 @@ void UABSimulatedTrackingSource::UpdateSimulation(float DeltaTime)
 	{
 		RightHandLocal = (RightHandLocal + Delta).GetClampedToMaxSize(MaxReach);
 	}
-
-	SetGrip(EABHand::Left, (bLeft && bGripKey) ? 1.f : 0.f);
-	SetGrip(EABHand::Right, (bRight && bGripKey) ? 1.f : 0.f);
 }
 
 FTransform UABSimulatedTrackingSource::GetHeadTransform() const

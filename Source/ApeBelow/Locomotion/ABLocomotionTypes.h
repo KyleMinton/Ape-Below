@@ -35,10 +35,6 @@ struct FABLocomotionParams
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hands", meta = (ClampMin = "1"))
 	float UnstickDistance = 30.f;
 
-	/** Grip value (0-1) needed to latch onto a climbable surface. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hands", meta = (ClampMin = "0", ClampMax = "1"))
-	float ClimbGripThreshold = 0.6f;
-
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Air")
 	float Gravity = 980.f;
 
@@ -108,6 +104,3 @@ struct FABSweepHit
 
 /** Sweep a sphere of Radius from Start to End. Returns true and fills OutHit on a blocking hit. */
 using FABSweepFunction = TFunction<bool(const FVector& Start, const FVector& End, float Radius, FABSweepHit& OutHit)>;
-
-/** Asks whether a hit surface is climbable (grip latches onto it). */
-using FABClimbableFunction = TFunction<bool(const FABSweepHit& Hit)>;

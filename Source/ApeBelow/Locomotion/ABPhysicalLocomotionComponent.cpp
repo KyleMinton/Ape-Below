@@ -1,6 +1,5 @@
 #include "Locomotion/ABPhysicalLocomotionComponent.h"
 #include "Locomotion/ABLocomotionSettings.h"
-#include "Locomotion/ABPhysicalMaterial.h"
 
 #include "CollisionQueryParams.h"
 #include "DrawDebugHelpers.h"
@@ -26,8 +25,6 @@ FABLocomotionInput UABPhysicalLocomotionComponent::BuildInput(const UABTrackingS
 	Input.HeadLocal = Source.GetHeadTransform().GetLocation();
 	Input.HandLocal[0] = Source.GetHandTransform(EABHand::Left).GetLocation();
 	Input.HandLocal[1] = Source.GetHandTransform(EABHand::Right).GetLocation();
-	Input.Grip[0] = Source.GetGrip(EABHand::Left);
-	Input.Grip[1] = Source.GetGrip(EABHand::Right);
 	return Input;
 }
 
@@ -80,11 +77,6 @@ void UABPhysicalLocomotionComponent::Simulate(float DeltaSeconds, const UABTrack
 	{
 		return SweepSphere(Start, End, Radius, OutHit);
 	};
-	const FABClimbableFunction IsClimbable = [](const FABSweepHit& Hit)
-	{
-		const UABPhysicalMaterial* Mat = Cast<UABPhysicalMaterial>(Hit.PhysMaterial.Get());
-		return Mat && Mat->bClimbable;
-	};
 
 	const float StepDt = 1.f / FMath::Max(1.f, P.StepRate);
 	Accumulator = FMath::Min(Accumulator + DeltaSeconds, StepDt * P.MaxStepsPerFrame);
@@ -95,7 +87,7 @@ void UABPhysicalLocomotionComponent::Simulate(float DeltaSeconds, const UABTrack
 		PrevHands[0] = Solver.Hands[0].Position;
 		PrevHands[1] = Solver.Hands[1].Position;
 
-		Solver.Step(Input, P, StepDt, Sweep, IsClimbable);
+		Solver.Step(Input, P, StepDt, Sweep);
 		Accumulator -= StepDt;
 	}
 
@@ -138,7 +130,7 @@ void UABPhysicalLocomotionComponent::DrawDebug() const
 	for (int32 i = 0; i < 2; ++i)
 	{
 		const FABSolverHand& Hand = Solver.Hands[i];
-		const FColor Color = Hand.bAnchored ? FColor::Orange : (Hand.bTouching ? FColor::Red : FColor::White);
+		const FColor Color = Hand.bTouching ? FColor::Red : FColor::White;
 		// Ghost = where the real hand is.
 		DrawDebugSphere(World, Hand.Target, P.HandRadius, 8, FColor(120, 120, 120), false, -1.f, 0, 0.3f);
 		if (Hand.bTouching)

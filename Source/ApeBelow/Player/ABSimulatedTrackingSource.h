@@ -12,7 +12,6 @@
  *   Mouse (no button)          look around
  *   Hold LMB / RMB + mouse     move left / right hand up-down and left-right
  *   Hold LMB / RMB + W / S     move that hand forward / back
- *   Hold LMB / RMB + G         grip that hand while G is held
  *   R                          reset both hands
  */
 UCLASS(ClassGroup = (ApeBelow), meta = (BlueprintSpawnableComponent))
