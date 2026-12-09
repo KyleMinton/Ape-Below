@@ -23,7 +23,8 @@ class APEBELOW_API UABSimulatedTrackingSource : public UABTrackingSource
 public:
 	UABSimulatedTrackingSource();
 
-	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	/** Read mouse/keyboard and update the fake head and hands. Called by AABVRPawn::Tick. */
+	void UpdateSimulation(float DeltaTime);
 
 	virtual FTransform GetHeadTransform() const override;
 	virtual FTransform GetHandTransform(EABHand Hand) const override;

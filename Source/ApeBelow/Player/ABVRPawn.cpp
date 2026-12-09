@@ -1,6 +1,7 @@
 #include "Player/ABVRPawn.h"
 #include "Player/ABXRTrackingSource.h"
 #include "Player/ABSimulatedTrackingSource.h"
+#include "Locomotion/ABPhysicalLocomotionComponent.h"
 #include "ApeBelow.h"
 
 #include "Camera/CameraComponent.h"
@@ -26,7 +27,7 @@ AABVRPawn::AABVRPawn()
 	AutoPossessAI = EAutoPossessAI::Disabled;
 
 	BodyCollision = CreateDefaultSubobject<USphereComponent>(TEXT("BodyCollision"));
-	BodyCollision->InitSphereRadius(BodyRadius);
+	BodyCollision->InitSphereRadius(20.f);
 	BodyCollision->SetCollisionProfileName(UCollisionProfile::Pawn_ProfileName);
 	RootComponent = BodyCollision;
 
@@ -66,13 +67,14 @@ AABVRPawn::AABVRPawn()
 
 	XRTrackingSource = CreateDefaultSubobject<UABXRTrackingSource>(TEXT("XRTrackingSource"));
 	SimulatedTrackingSource = CreateDefaultSubobject<UABSimulatedTrackingSource>(TEXT("SimulatedTrackingSource"));
+	Locomotion = CreateDefaultSubobject<UABPhysicalLocomotionComponent>(TEXT("Locomotion"));
 }
 
 void AABVRPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-	BodyCollision->SetSphereRadius(BodyRadius);
+	BodyCollision->SetSphereRadius(Locomotion->GetParams().BodyRadius);
 	VROrigin->SetRelativeLocation(FVector(0.f, 0.f, FloorOffset));
 	XRTrackingSource->Initialize(Camera, LeftController, RightController);
 
@@ -86,21 +88,12 @@ void AABVRPawn::ChooseTrackingSource()
 	// Floor-level tracking origin is set in BP_ABVRPawn BeginPlay ("Set Tracking Origin" = Local Floor).
 	ActiveSource = bUsingXR ? static_cast<UABTrackingSource*>(XRTrackingSource) : static_cast<UABTrackingSource*>(SimulatedTrackingSource);
 
-	// Only the simulated source needs to tick (it reads mouse/keyboard).
-	SimulatedTrackingSource->SetComponentTickEnabled(!bUsingXR && IsLocallyControlled());
-
 	UE_LOG(LogApeBelow, Log, TEXT("%s tracking source: %s"), *GetName(), bUsingXR ? TEXT("OpenXR") : TEXT("Simulated"));
 }
 
 void AABVRPawn::NotifyControllerChanged()
 {
 	Super::NotifyControllerChanged();
-
-	// Possession can happen after BeginPlay; re-check whether we should simulate.
-	if (SimulatedTrackingSource)
-	{
-		SimulatedTrackingSource->SetComponentTickEnabled(!bUsingXR && IsLocallyControlled());
-	}
 
 	if (const APlayerController* PC = Cast<APlayerController>(Controller))
 	{
@@ -164,13 +157,15 @@ void AABVRPawn::Tick(float DeltaSeconds)
 		return; // Remote pawns are driven by replicated state from Phase 2.
 	}
 
-	// Without a headset, drive the camera from the simulated head.
+	// Without a headset, update the fake head/hands and drive the camera from them.
 	if (!bUsingXR)
 	{
+		SimulatedTrackingSource->UpdateSimulation(DeltaSeconds);
 		Camera->SetRelativeTransform(ActiveSource->GetHeadTransform());
 	}
 
-	UpdateHandVisuals();
+	Locomotion->Simulate(DeltaSeconds, *ActiveSource, GetActorQuat(), VROrigin->GetComponentLocation());
+	ApplyLocomotion();
 
 	if (bShowTrackingDebug)
 	{
@@ -188,16 +183,22 @@ FTransform AABVRPawn::GetHandWorldTransform(EABHand Hand) const
 	return ActiveSource ? ActiveSource->GetHandTransform(Hand) * VROrigin->GetComponentTransform() : GetActorTransform();
 }
 
-void AABVRPawn::UpdateHandVisuals()
+void AABVRPawn::ApplyLocomotion()
 {
-	// Milestone 7 replaces this: hands will be drawn where the locomotion solver
-	// stops them (at surfaces), not where the controllers are.
-	LeftHandMesh->SetRelativeLocationAndRotation(
-		ActiveSource->GetHandTransform(EABHand::Left).GetLocation(),
-		ActiveSource->GetHandTransform(EABHand::Left).GetRotation());
-	RightHandMesh->SetRelativeLocationAndRotation(
-		ActiveSource->GetHandTransform(EABHand::Right).GetLocation(),
-		ActiveSource->GetHandTransform(EABHand::Right).GetRotation());
+	// The actor (body sphere) sits at the head; the VR origin sits at the simulated playspace.
+	const FVector Playspace = Locomotion->GetRenderPlayspace();
+	const FVector HeadWorld = Playspace + GetActorQuat().RotateVector(ActiveSource->GetHeadTransform().GetLocation());
+	SetActorLocation(HeadWorld);
+	VROrigin->SetWorldLocation(Playspace);
+
+	// Hands are drawn where the solver stopped them, rotated like the real hands.
+	const FQuat OriginRot = VROrigin->GetComponentQuat();
+	LeftHandMesh->SetWorldLocationAndRotation(
+		Locomotion->GetHandRenderPosition(EABHand::Left),
+		OriginRot * ActiveSource->GetHandTransform(EABHand::Left).GetRotation());
+	RightHandMesh->SetWorldLocationAndRotation(
+		Locomotion->GetHandRenderPosition(EABHand::Right),
+		OriginRot * ActiveSource->GetHandTransform(EABHand::Right).GetRotation());
 }
 
 void AABVRPawn::DrawTrackingDebug() const
@@ -211,9 +212,12 @@ void AABVRPawn::DrawTrackingDebug() const
 	const FVector R = ActiveSource->GetHandTransform(EABHand::Right).GetLocation();
 
 	GEngine->AddOnScreenDebugMessage(9001, 0.f, FColor::Cyan, FString::Printf(
-		TEXT("Source: %s | Head %s"),
+		TEXT("Source: %s | Head %s | Speed %.0f cm/s | Touch L%d R%d | Climb L%d R%d"),
 		bUsingXR ? TEXT("OpenXR") : TEXT("Simulated"),
-		*ActiveSource->GetHeadTransform().GetLocation().ToCompactString()));
+		*ActiveSource->GetHeadTransform().GetLocation().ToCompactString(),
+		Locomotion->GetVelocity().Size(),
+		Locomotion->IsHandTouching(EABHand::Left) ? 1 : 0, Locomotion->IsHandTouching(EABHand::Right) ? 1 : 0,
+		Locomotion->IsHandClimbing(EABHand::Left) ? 1 : 0, Locomotion->IsHandClimbing(EABHand::Right) ? 1 : 0));
 	GEngine->AddOnScreenDebugMessage(9002, 0.f, FColor::Green, FString::Printf(
 		TEXT("Left  grip %.2f trig %.2f tracked %d | %s"),
 		ActiveSource->GetGrip(EABHand::Left), ActiveSource->GetTrigger(EABHand::Left),

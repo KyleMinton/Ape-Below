@@ -5,8 +5,7 @@
 
 UABSimulatedTrackingSource::UABSimulatedTrackingSource()
 {
-	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.TickGroup = TG_PrePhysics;
+	PrimaryComponentTick.bCanEverTick = false;
 	ResetHands();
 }
 
@@ -16,10 +15,8 @@ void UABSimulatedTrackingSource::ResetHands()
 	RightHandLocal = RightHandRest;
 }
 
-void UABSimulatedTrackingSource::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+void UABSimulatedTrackingSource::UpdateSimulation(float DeltaTime)
 {
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
 	const APawn* Pawn = Cast<APawn>(GetOwner());
 	APlayerController* PC = Pawn ? Pawn->GetController<APlayerController>() : nullptr;
 	if (!PC || !PC->IsLocalController())

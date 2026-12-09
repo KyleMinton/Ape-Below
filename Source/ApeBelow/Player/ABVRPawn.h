@@ -14,6 +14,7 @@ class UInputMappingContext;
 class UInputAction;
 class UABXRTrackingSource;
 class UABSimulatedTrackingSource;
+class UABPhysicalLocomotionComponent;
 struct FInputActionValue;
 
 /**
@@ -79,13 +80,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UABSimulatedTrackingSource> SimulatedTrackingSource;
 
+	/** Arm locomotion. Assign DA_LocomotionSettings to its Settings in BP_ABVRPawn. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UABPhysicalLocomotionComponent> Locomotion;
+
 	// --- Settings ---
 
-	/** Radius of the body collision sphere, cm. */
-	UPROPERTY(EditDefaultsOnly, Category = "Ape Below|Body")
-	float BodyRadius = 20.f;
-
-	/** Where the floor (VR origin) sits relative to the body sphere centre, cm. Replaced by locomotion in milestone 7. */
+	/** Where the floor (VR origin) starts relative to the spawn point, cm. Player Starts sit ~90 cm above the floor. */
 	UPROPERTY(EditDefaultsOnly, Category = "Ape Below|Body")
 	float FloorOffset = -90.f;
 
@@ -119,7 +120,7 @@ protected:
 
 private:
 	void ChooseTrackingSource();
-	void UpdateHandVisuals();
+	void ApplyLocomotion();
 	void DrawTrackingDebug() const;
 
 	void OnGripLeft(const FInputActionValue& Value);
