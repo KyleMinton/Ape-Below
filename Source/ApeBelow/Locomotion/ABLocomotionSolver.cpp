@@ -196,14 +196,12 @@ void FABLocomotionSolver::Step(const FABLocomotionInput& Input, const FABLocomot
 
 	if (bTouching)
 	{
-		Velocity = FVector::ZeroVector;
-	}
-	else if (bWasTouching)
-	{
-		const FVector Release = AverageHistory();
-		Velocity = Release.Size() >= Params.MinJumpSpeed
-			? (Release * Params.JumpMultiplier).GetClampedToMaxSize(Params.MaxJumpSpeed)
-			: Release;
+		// Touching a surface cancels existing velocity; fast pushes replace it with
+		// averaged push velocity * multiplier, which carries on once the hands leave.
+		const FVector Average = AverageHistory();
+		Velocity = Average.Size() > Params.VelocityLimit
+			? (Average * Params.JumpMultiplier).GetClampedToMaxSize(Params.MaxJumpSpeed)
+			: FVector::ZeroVector;
 	}
 	bWasTouching = bTouching;
 }
