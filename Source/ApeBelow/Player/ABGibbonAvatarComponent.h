@@ -33,7 +33,8 @@ public:
 	/** Pose the parts standing on this component's origin (the floor), for the Blueprint viewport. */
 	void ApplyRestPose();
 
-	/** Switch the parts to world-space placement for play. Call once at BeginPlay. */
+	/** Switch the parts to world-space placement for play. Call once at BeginPlay, before anything
+	 *  moves them: how far each part was moved in the Blueprint is kept as an offset. */
 	void StartTracking();
 
 	/** Place the body for this frame. All inputs in world space. */
@@ -78,7 +79,16 @@ public:
 	bool bHideHeadForOwner = true;
 
 private:
-	void Pose(const FTransform& Head, const FVector& LeftHandPos, const FQuat& LeftHandRot, const FVector& RightHandPos, const FQuat& RightHandRot, const FQuat& BodyRot, bool bWorld);
+	/** Part order in the arrays below. */
+	enum EPart { Torso, HeadPart, HandL, HandR, ArmL, ArmR, NumParts };
+
+	/** Where each part goes for this head/hand pose (no Blueprint offsets applied). */
+	void ComputePose(const FTransform& Head, const FVector& LeftHandPos, const FQuat& LeftHandRot, const FVector& RightHandPos, const FQuat& RightHandRot, const FQuat& BodyRot, FTransform (&Out)[NumParts]) const;
+	void ComputeRestPose(FTransform (&Out)[NumParts]) const;
+	UStaticMeshComponent* GetPart(int32 Index) const;
+
+	/** How far each part was moved/turned/scaled from the rest pose in the Blueprint; kept in play. */
+	FTransform PartOffsets[NumParts];
 
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> TorsoMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HeadMesh;

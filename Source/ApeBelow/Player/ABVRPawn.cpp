@@ -153,12 +153,8 @@ AABVRPawn::AABVRPawn()
 void AABVRPawn::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
-	// Re-pose after Blueprint edits (scale, rest height, new meshes) so the viewport stays right.
+	// Don't re-pose here: the parts keep wherever they were placed in the Blueprint.
 	Avatar->SetParts(AvatarTorso, AvatarHead, AvatarHandL, AvatarHandR, AvatarArmL, AvatarArmR);
-	if (!GetWorld() || !GetWorld()->IsGameWorld())
-	{
-		Avatar->ApplyRestPose();
-	}
 }
 
 void AABVRPawn::BeginPlay()

@@ -14,10 +14,11 @@ standing on the floor. Click a part and change its Static Mesh or Materials in D
 
 - Pivots: torso at the neck, head at its centre, hands at the palm with fingers along +X.
   Model the arm 100 cm long along +X: it gets stretched from shoulder to wrist.
-- To nudge placement, click **Avatar** and change Neck Drop, Head Back, Shoulder Offset,
-  Wrist Back, Hand Rotation Offsets or Avatar Scale. Compile and the viewport updates.
-- In game the parts follow your headset and hands, so moving them in the viewport by hand
-  does nothing. Use the Avatar settings instead.
+- **Move, rotate or scale a part right in the viewport** to fit it. In game the parts follow
+  your headset and hands, and each part keeps the offset you gave it from where it started.
+- For bigger changes, click **Avatar** and change Neck Drop, Head Back, Shoulder Offset,
+  Wrist Back, Hand Rotation Offsets or Avatar Scale. These apply in game (the viewport pose
+  doesn't redraw for them).
 - Clear a part's mesh to hide it. With no hand meshes you get plain sphere hands.
 
 ## Other models
