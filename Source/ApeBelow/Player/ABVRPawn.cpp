@@ -2,7 +2,14 @@
 #include "Player/ABXRTrackingSource.h"
 #include "Player/ABSimulatedTrackingSource.h"
 #include "Locomotion/ABPhysicalLocomotionComponent.h"
+#include "Player/ABGibbonAvatarComponent.h"
+#include "AI/ABHollowApe.h"
+#include "Game/ABAssets.h"
 #include "ApeBelow.h"
+
+#include "Components/PointLightComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 #include "Camera/CameraComponent.h"
 #include "Components/SphereComponent.h"
@@ -71,6 +78,40 @@ AABVRPawn::AABVRPawn()
 	XRTrackingSource = CreateDefaultSubobject<UABXRTrackingSource>(TEXT("XRTrackingSource"));
 	SimulatedTrackingSource = CreateDefaultSubobject<UABSimulatedTrackingSource>(TEXT("SimulatedTrackingSource"));
 	Locomotion = CreateDefaultSubobject<UABPhysicalLocomotionComponent>(TEXT("Locomotion"));
+
+	Avatar = CreateDefaultSubobject<UABGibbonAvatarComponent>(TEXT("Avatar"));
+	Avatar->SetupAttachment(VROrigin);
+
+	HeadLamp = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeadLamp"));
+	HeadLamp->SetupAttachment(Camera);
+	HeadLamp->SetRelativeLocation(FVector(10.f, 0.f, 15.f));
+	HeadLamp->SetLightColor(FLinearColor(0.75f, 0.8f, 1.f));
+	HeadLamp->SetIntensity(1200.f);
+	HeadLamp->SetAttenuationRadius(900.f);
+	HeadLamp->SetCastShadows(false);
+
+	// Text faces -X by default, so turn it to face the camera.
+	MessageText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("MessageText"));
+	MessageText->SetupAttachment(Camera);
+	MessageText->SetRelativeLocation(FVector(140.f, 0.f, 0.f));
+	MessageText->SetRelativeRotation(FRotator(0.f, 180.f, 0.f));
+	MessageText->SetHorizontalAlignment(EHTA_Center);
+	MessageText->SetVerticalAlignment(EVRTA_TextCenter);
+	MessageText->SetWorldSize(7.f);
+	MessageText->SetText(FText::GetEmpty());
+	MessageText->SetCastShadow(false);
+	MessageText->SetOnlyOwnerSee(true);
+
+	WristText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("WristText"));
+	WristText->SetupAttachment(VROrigin);
+	WristText->SetUsingAbsoluteRotation(true);
+	WristText->SetHorizontalAlignment(EHTA_Center);
+	WristText->SetVerticalAlignment(EVRTA_TextBottom);
+	WristText->SetWorldSize(4.f);
+	WristText->SetTextRenderColor(FColor(110, 220, 255));
+	WristText->SetText(FText::GetEmpty());
+	WristText->SetCastShadow(false);
+	WristText->SetOnlyOwnerSee(true);
 }
 
 void AABVRPawn::BeginPlay()
@@ -82,6 +123,13 @@ void AABVRPawn::BeginPlay()
 	XRTrackingSource->Initialize(Camera, LeftController, RightController);
 
 	ChooseTrackingSource();
+
+	SlapSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_Slap.S_Slap"));
+	if (Avatar->HasHands())
+	{
+		LeftHandMesh->SetVisibility(false);
+		RightHandMesh->SetVisibility(false);
+	}
 }
 
 void AABVRPawn::ChooseTrackingSource()
@@ -169,6 +217,8 @@ void AABVRPawn::Tick(float DeltaSeconds)
 
 	Locomotion->Simulate(DeltaSeconds, *ActiveSource, GetActorQuat(), VROrigin->GetComponentLocation());
 	ApplyLocomotion();
+	UpdateSlaps(DeltaSeconds);
+	UpdateUI(DeltaSeconds);
 
 	if (bShowTrackingDebug)
 	{
@@ -202,6 +252,81 @@ void AABVRPawn::ApplyLocomotion()
 	RightHandMesh->SetWorldLocationAndRotation(
 		Locomotion->GetHandRenderPosition(EABHand::Right),
 		OriginRot * ActiveSource->GetHandTransform(EABHand::Right).GetRotation());
+
+	// The camera follows the HMD on its own; use it for the avatar head so they never disagree.
+	const FTransform CameraWorld = Camera->GetComponentTransform();
+	Avatar->UpdateAvatar(CameraWorld,
+		LeftHandMesh->GetComponentLocation(), LeftHandMesh->GetComponentQuat(),
+		RightHandMesh->GetComponentLocation(), RightHandMesh->GetComponentQuat(),
+		GetWorld()->GetDeltaSeconds());
+}
+
+FVector AABVRPawn::GetRenderedHandLocation(EABHand Hand) const
+{
+	return Locomotion ? Locomotion->GetHandRenderPosition(Hand) : GetActorLocation();
+}
+
+void AABVRPawn::UpdateSlaps(float DeltaSeconds)
+{
+	if (DeltaSeconds <= 0.f)
+	{
+		return;
+	}
+	for (int32 i = 0; i < 2; ++i)
+	{
+		const EABHand Hand = i == 0 ? EABHand::Left : EABHand::Right;
+		const FVector Pos = GetRenderedHandLocation(Hand);
+		const bool bTouching = Locomotion->IsHandTouching(Hand);
+		SlapCooldown[i] -= DeltaSeconds;
+
+		if (bTouching && !bPrevTouching[i] && SlapCooldown[i] <= 0.f)
+		{
+			// Speed of the hand coming in (relative to the world, so running into a wall counts).
+			const float Speed = FVector::Dist(Pos, PrevHandPos[i]) / DeltaSeconds;
+			if (Speed > QuietSlapSpeed)
+			{
+				const float Loud = FMath::Clamp((Speed - QuietSlapSpeed) / FMath::Max(LoudSlapSpeed - QuietSlapSpeed, 1.f), 0.f, 1.f);
+				if (SlapSound)
+				{
+					UGameplayStatics::PlaySoundAtLocation(this, SlapSound, Pos, FMath::Lerp(0.25f, 1.f, Loud), FMath::FRandRange(0.9f, 1.15f));
+				}
+				AABHollowApe::ReportNoise(this, Pos, FMath::Lerp(SlapHearingRange.X, SlapHearingRange.Y, Loud));
+				SlapCooldown[i] = 0.12f;
+			}
+		}
+		bPrevTouching[i] = bTouching;
+		PrevHandPos[i] = Pos;
+	}
+}
+
+void AABVRPawn::ShowMessage(const FString& Message, float Duration, FLinearColor Color)
+{
+	MessageText->SetText(FText::FromString(Message));
+	MessageText->SetTextRenderColor(Color.ToFColor(true));
+	MessageTimeLeft = Duration;
+}
+
+void AABVRPawn::SetObjective(int32 Collected, int32 Required)
+{
+	WristText->SetText(FText::FromString(FString::Printf(TEXT("GLOWSTONES %d/%d"), Collected, Required)));
+}
+
+void AABVRPawn::UpdateUI(float DeltaSeconds)
+{
+	if (MessageTimeLeft > 0.f)
+	{
+		MessageTimeLeft -= DeltaSeconds;
+		if (MessageTimeLeft <= 0.f)
+		{
+			MessageText->SetText(FText::GetEmpty());
+		}
+	}
+
+	// Counter floats just above the left wrist, turned toward the eyes.
+	const FVector Hand = GetRenderedHandLocation(EABHand::Left);
+	const FVector TextPos = Hand + FVector(0.f, 0.f, 12.f);
+	const FVector ToEye = Camera->GetComponentLocation() - TextPos;
+	WristText->SetWorldLocationAndRotation(TextPos, FRotator(0.f, ToEye.Rotation().Yaw, 0.f));
 }
 
 void AABVRPawn::DrawTrackingDebug() const

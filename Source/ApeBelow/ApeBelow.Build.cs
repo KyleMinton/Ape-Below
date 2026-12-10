@@ -17,7 +17,10 @@ public class ApeBelow : ModuleRules
 			"InputCore",
 			"EnhancedInput",
 			"HeadMountedDisplay",
-			"XRBase"
+			"XRBase",
+			"AIModule",
+			"NavigationSystem",
+			"GameplayTasks"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

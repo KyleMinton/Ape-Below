@@ -15,6 +15,10 @@ class UInputAction;
 class UABXRTrackingSource;
 class UABSimulatedTrackingSource;
 class UABPhysicalLocomotionComponent;
+class UABGibbonAvatarComponent;
+class UPointLightComponent;
+class UTextRenderComponent;
+class USoundBase;
 struct FInputActionValue;
 
 /**
@@ -47,6 +51,18 @@ public:
 	FTransform GetHandWorldTransform(EABHand Hand) const;
 
 	USceneComponent* GetVROrigin() const { return VROrigin; }
+
+	/** Where the hand is drawn this frame (stopped at surfaces), world space. */
+	UFUNCTION(BlueprintPure, Category = "Ape Below|Tracking")
+	FVector GetRenderedHandLocation(EABHand Hand) const;
+
+	/** Floating text in front of the eyes, e.g. round start / caught / escaped. */
+	UFUNCTION(BlueprintCallable, Category = "Ape Below|UI")
+	void ShowMessage(const FString& Message, float Duration, FLinearColor Color);
+
+	/** Glowstone counter shown above the left wrist. */
+	UFUNCTION(BlueprintCallable, Category = "Ape Below|UI")
+	void SetObjective(int32 Collected, int32 Required);
 
 protected:
 	// --- Components ---
@@ -83,6 +99,34 @@ protected:
 	/** Arm locomotion. Assign DA_LocomotionSettings to its Settings in BP_ABVRPawn. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UABPhysicalLocomotionComponent> Locomotion;
+
+	/** Gibbon body drawn from head and hands (meshes load at BeginPlay). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UABGibbonAvatarComponent> Avatar;
+
+	/** Dim light the player carries so the cave isn't pitch black. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UPointLightComponent> HeadLamp;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UTextRenderComponent> MessageText;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UTextRenderComponent> WristText;
+
+	// --- Noise ---
+
+	/** Hand speed (cm/s) at contact below which a touch is silent. */
+	UPROPERTY(EditAnywhere, Category = "Ape Below|Noise")
+	float QuietSlapSpeed = 150.f;
+
+	/** Hand speed (cm/s) at contact that makes the loudest slap. */
+	UPROPERTY(EditAnywhere, Category = "Ape Below|Noise")
+	float LoudSlapSpeed = 900.f;
+
+	/** How far the Hollow hears a quiet / loud slap, cm. */
+	UPROPERTY(EditAnywhere, Category = "Ape Below|Noise")
+	FVector2D SlapHearingRange = FVector2D(350.f, 2400.f);
 
 	// --- Settings ---
 
@@ -122,6 +166,8 @@ private:
 	void ChooseTrackingSource();
 	void ApplyLocomotion();
 	void DrawTrackingDebug() const;
+	void UpdateSlaps(float DeltaSeconds);
+	void UpdateUI(float DeltaSeconds);
 
 	void OnGripLeft(const FInputActionValue& Value);
 	void OnGripRight(const FInputActionValue& Value);
@@ -133,4 +179,12 @@ private:
 	TObjectPtr<UABTrackingSource> ActiveSource;
 
 	bool bUsingXR = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USoundBase> SlapSound;
+
+	FVector PrevHandPos[2];
+	bool bPrevTouching[2] = { false, false };
+	float SlapCooldown[2] = { 0.5f, 0.5f };
+	float MessageTimeLeft = 0.f;
 };
