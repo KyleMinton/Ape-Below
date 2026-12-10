@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af4775b4eeeda6c41a8102dad203f2e1, type: 3}
+  m_Name: GameContent
+  m_EditorClassIdentifier: 
+  monsterModel: {fileID: 0}
+  monsterModelPosition: {x: 0, y: 0, z: 0}
+  monsterModelRotation: {x: 0, y: 0, z: 0}
+  monsterModelScale: {x: 1, y: 1, z: 1}
+  monsterMaterial: {fileID: 0}
+  keepEyeGlowWithCustomModel: 1
+  monsterIdleAnim: {fileID: 0}
+  monsterWalkAnim: {fileID: 0}
+  monsterRunAnim: {fileID: 0}
+  monsterHowlAnim: {fileID: 0}
+  monsterCatchAnim: {fileID: 0}
+  monsterWalkAnimSpeed: 2.3
+  monsterRunAnimSpeed: 5.2
+  glowstoneModel: {fileID: 0}
+  glowstoneMaterial: {fileID: 0}
+  caveAmbience: {fileID: 8300000, guid: a3f15580239800c4084a5d17b60549ad, type: 3}
+  caveAmbienceVolume: 0.6
+  handSlap: {fileID: 8300000, guid: 150a22e56e9c7e74a9e8dbe19ca97277, type: 3}
+  glowstonePickup: {fileID: 8300000, guid: 743c1a625d406434f94e548b3a177e0f, type: 3}
+  monsterBreathLoop: {fileID: 8300000, guid: 04cdfebe5e52264468f5898f2a99348a, type: 3}
+  monsterFootstep: {fileID: 8300000, guid: 4467f9119f165944499f4ec068554383, type: 3}
+  monsterHowl: {fileID: 8300000, guid: 934142591bb88194383b46ebab687270, type: 3}
+  jumpscare: {fileID: 8300000, guid: a46a8a468864a7f4d87e595d7d0fae6b, type: 3}
+  heartbeatLoop: {fileID: 8300000, guid: 3eb4362c5f74b4b40947753d907ea8a0, type: 3}
+  winSting: {fileID: 8300000, guid: 85af9feb0f994d945920b210a5c3dd70, type: 3}

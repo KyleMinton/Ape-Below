@@ -1,0 +1,14 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1045 &1
+EditorBuildSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Scenes:
+  - enabled: 1
+    path: Assets/ApeBelow/Scenes/CaveHunt.unity
+    guid: 1184269f98c438d40ab8195ba99e0a40
+  m_configObjects:
+    com.unity.xr.management.loader_settings: {fileID: 11400000, guid: c92e2f77a033d5545bc03534a4aa45a4, type: 2}
+    com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 457388c9a211300448d3c627c00e14e8, type: 2}
+  m_UseUCBPForAssetBundles: 0

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c3d39257a1c92e4c840834a11eb7dd3, type: 3}
+  m_Name: LocomotionSettings
+  m_EditorClassIdentifier: 
+  stepRate: 120
+  maxStepsPerFrame: 4
+  maxSlideIterations: 3
+  collisionMask:
+    serializedVersion: 2
+    m_Bits: 4294965499
+  bodyRadius: 0.2
+  bodyHeight: 0.6
+  handRadius: 0.05
+  maxArmLength: 1.5
+  unstickDistance: 1
+  gravity: 9.81
+  airDrag: 0
+  groundFriction: 12
+  groundStopSpeed: 0.1
+  walkableFloorY: 0.7
+  jumpMultiplier: 1.1
+  velocityLimit: 0.3
+  maxJumpSpeed: 6.5
+  velocityHistorySteps: 10
