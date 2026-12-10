@@ -1,5 +1,9 @@
 #include "AI/ABHollowApe.h"
 #include "Game/ABAssets.h"
+#include "Game/ABGameContent.h"
+#include "Animation/AnimSequence.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Game/ABHuntGameMode.h"
 #include "Player/ABVRPawn.h"
 #include "ApeBelow.h"
@@ -60,6 +64,13 @@ AABHollowApe::AABHollowApe()
 	bUseControllerRotationYaw = false;
 
 	BuildBody();
+
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetVisibility(false);
+	CustomStaticBody = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CustomStaticBody"));
+	CustomStaticBody->SetupAttachment(BodyRoot);
+	CustomStaticBody->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CustomStaticBody->SetVisibility(false);
 
 	EyeGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("EyeGlow"));
 	EyeGlow->SetupAttachment(Head);
@@ -154,20 +165,122 @@ void AABHollowApe::BeginPlay()
 		HeartbeatAudio->Play();
 	}
 
+	SetupCustomBody();
+
 	SetState(EABHollowState::Dormant);
 	UE_LOG(LogApeBelow, Log, TEXT("%s ready, wakes in %.0f s"), *GetName(), WakeDelay);
 }
 
 void AABHollowApe::LoadAssets()
 {
-	HowlSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_HollowHowl.S_HollowHowl"));
-	StepSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_HollowStep.S_HollowStep"));
-	ScreamSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_Jumpscare.S_Jumpscare"));
-	BreathAudio->SetSound(ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_HollowBreath.S_HollowBreath")));
-	HeartbeatAudio->SetSound(ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_Heartbeat.S_Heartbeat")));
+	// Sounds (and the custom body below) come from DA_GameContent so they can be swapped without code.
+	const UABGameContent& Content = UABGameContent::Get();
+	HowlSound = UABGameContent::Load(Content.MonsterHowl);
+	StepSound = UABGameContent::Load(Content.MonsterFootstep);
+	ScreamSound = UABGameContent::Load(Content.Jumpscare);
+	BreathAudio->SetSound(UABGameContent::Load(Content.MonsterBreathLoop));
+	HeartbeatAudio->SetSound(UABGameContent::Load(Content.HeartbeatLoop));
 
 	NearAttenuation = ABAssets::MakeAttenuation(this, 1800.f, 150.f);
 	FarAttenuation = ABAssets::MakeAttenuation(this, 6000.f, 600.f);
+}
+
+void AABHollowApe::SetupCustomBody()
+{
+	const UABGameContent& Content = UABGameContent::Get();
+	UMaterialInterface* MaterialOverride = UABGameContent::Load(Content.MonsterMaterial);
+
+	if (USkeletalMesh* Skeletal = UABGameContent::Load(Content.MonsterSkeletalMesh))
+	{
+		USkeletalMeshComponent* Body = GetMesh();
+		Body->SetSkeletalMesh(Skeletal);
+		Body->SetRelativeTransform(Content.MonsterMeshTransform);
+		Body->SetVisibility(true);
+		Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		ABAssets::ApplyMaterials(Body, MaterialOverride, FLinearColor::White);
+		if (UClass* AnimBP = UABGameContent::LoadClass(Content.MonsterAnimBlueprint))
+		{
+			Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+			Body->SetAnimInstanceClass(AnimBP);
+		}
+		else
+		{
+			Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+			IdleAnim = UABGameContent::Load(Content.MonsterIdleAnim);
+			WalkAnim = UABGameContent::Load(Content.MonsterWalkAnim);
+			RunAnim = UABGameContent::Load(Content.MonsterRunAnim);
+			HowlAnim = UABGameContent::Load(Content.MonsterHowlAnim);
+			CatchAnim = UABGameContent::Load(Content.MonsterCatchAnim);
+			WalkAnimSpeed = FMath::Max(1.f, Content.MonsterWalkAnimSpeed);
+			RunAnimSpeed = FMath::Max(1.f, Content.MonsterRunAnimSpeed);
+			bSkeletalSlots = true;
+		}
+		bCustomBody = true;
+	}
+	else if (UStaticMesh* Static = UABGameContent::Load(Content.MonsterStaticMesh))
+	{
+		CustomStaticBody->SetStaticMesh(Static);
+		CustomStaticBody->SetRelativeTransform(Content.MonsterMeshTransform);
+		CustomStaticBody->SetVisibility(true);
+		ABAssets::ApplyMaterials(CustomStaticBody, MaterialOverride, FLinearColor::White);
+		bCustomBody = true;
+	}
+
+	if (bCustomBody)
+	{
+		// Hide the placeholder shapes; Head stays as an invisible marker for eyes, sight and grabbing.
+		for (UStaticMeshComponent* C : { Torso.Get(), Head.Get(), Muzzle.Get(), Jaw.Get(), EyeL.Get(), EyeR.Get(),
+			ArmL.Get(), ArmR.Get(), HandL.Get(), HandR.Get(), LegL.Get(), LegR.Get() })
+		{
+			C->SetVisibility(false);
+		}
+		EyeGlow->SetVisibility(Content.bKeepEyeGlowWithCustomMesh);
+		UE_LOG(LogApeBelow, Log, TEXT("%s uses a custom %s body"), *GetName(), bSkeletalSlots || GetMesh()->GetSkeletalMeshAsset() ? TEXT("rigged") : TEXT("static"));
+	}
+}
+
+void AABHollowApe::PlayOneShotAnim(UAnimSequence* Anim, bool bHoldLastFrame)
+{
+	if (!bSkeletalSlots || !Anim)
+	{
+		return;
+	}
+	GetMesh()->PlayAnimation(Anim, false);
+	GetMesh()->SetPlayRate(1.f);
+	CurrentLoopAnim = nullptr;
+	OneShotUntil = bHoldLastFrame ? TNumericLimits<float>::Max() : GetWorld()->GetTimeSeconds() + Anim->GetPlayLength();
+}
+
+void AABHollowApe::UpdateCustomAnimation()
+{
+	if (!bSkeletalSlots || GetWorld()->GetTimeSeconds() < OneShotUntil)
+	{
+		return;
+	}
+	const float Speed = GetVelocity().Size2D();
+	UAnimSequence* Want = nullptr;
+	float Rate = 1.f;
+	if (Speed < 40.f || State == EABHollowState::Dormant)
+	{
+		Want = IdleAnim ? IdleAnim.Get() : WalkAnim.Get();
+		Rate = IdleAnim ? 1.f : 0.f;
+	}
+	else if (State == EABHollowState::Chase && RunAnim)
+	{
+		Want = RunAnim;
+		Rate = Speed / RunAnimSpeed;
+	}
+	else
+	{
+		Want = WalkAnim ? WalkAnim.Get() : RunAnim.Get();
+		Rate = Speed / (WalkAnim ? WalkAnimSpeed : RunAnimSpeed);
+	}
+	if (Want && Want != CurrentLoopAnim)
+	{
+		GetMesh()->PlayAnimation(Want, true);
+		CurrentLoopAnim = Want;
+	}
+	GetMesh()->SetPlayRate(Rate == 0.f ? 0.f : FMath::Clamp(Rate, 0.4f, 2.5f));
 }
 
 void AABHollowApe::WakeUp()
@@ -175,6 +288,7 @@ void AABHollowApe::WakeUp()
 	if (State == EABHollowState::Dormant && !bFrozen)
 	{
 		PlayOneShot(HowlSound, 1.f, 0.9f);
+		PlayOneShotAnim(HowlAnim, false);
 		LastHowlTime = GetWorld()->GetTimeSeconds();
 		SetState(EABHollowState::Patrol);
 	}
@@ -238,6 +352,7 @@ void AABHollowApe::SetState(EABHollowState NewState)
 	bHasMoveGoal = false;
 	StuckTime = 0.f;
 	LookAroundUntil = 0.f;
+	InvestigateRetries = 0;
 
 	if (EyeMaterial)
 	{
@@ -273,6 +388,7 @@ void AABHollowApe::Tick(float DeltaSeconds)
 	}
 
 	UpdateAnimation(DeltaSeconds);
+	UpdateCustomAnimation();
 	UpdateLocalAudio();
 
 	if (bDebugState && GEngine)
@@ -341,6 +457,7 @@ void AABHollowApe::ThinkSenses()
 			{
 				LastHowlTime = Now;
 				PlayOneShot(HowlSound, 1.f, FMath::FRandRange(0.95f, 1.1f));
+				PlayOneShotAnim(HowlAnim, false);
 			}
 		}
 	}
@@ -359,6 +476,7 @@ void AABHollowApe::ThinkSenses()
 		if (bInReach || FVector::Dist(TargetHead, GetGrabPoint()) <= CatchRadius)
 		{
 			SetState(EABHollowState::Kill);
+			PlayOneShotAnim(CatchAnim, true);
 			if (AAIController* AI = Cast<AAIController>(GetController()))
 			{
 				AI->StopMovement();
@@ -480,6 +598,12 @@ void AABHollowApe::UpdateMovement(float DeltaSeconds)
 	{
 		if (!bHasMoveGoal && StateTime < 0.5f)
 		{
+			MoveTo(LastKnownLocation, InvestigateSpeed);
+		}
+		else if ((bIdle || bStuck) && InvestigateRetries < 3 && FVector::Dist2D(GetActorLocation(), LastKnownLocation) > 400.f)
+		{
+			// The path stopped short (navmesh still building, or a partial path): plan again.
+			++InvestigateRetries;
 			MoveTo(LastKnownLocation, InvestigateSpeed);
 		}
 		else if (bIdle || bStuck)

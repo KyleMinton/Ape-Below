@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class UStaticMesh;
+class UMaterialInterface;
 
 /**
  * Draws the gibbon player avatar from head and hand positions, without a skeleton:
@@ -67,6 +68,7 @@ public:
 private:
 	UStaticMeshComponent* MakePart(const TCHAR* Name, UStaticMesh* Mesh);
 
+	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> AvatarMaterialOverride;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> TorsoMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HeadMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HandMeshL;

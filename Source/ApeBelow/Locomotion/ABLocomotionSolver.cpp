@@ -39,13 +39,18 @@ void FABLocomotionSolver::Reset(const FVector& PlayspaceOrigin, const FABLocomot
 
 FVector FABLocomotionSolver::MoveBody(const FVector& Delta, const FABLocomotionParams& Params, const FABSweepFunction& Sweep, FVector* OutLastNormal)
 {
+	// The body is a vertical capsule hanging from the head: sweep its centre, track the head.
+	const float Length = FMath::Max(0.f, Params.BodyHeight);
+	const FVector ToCentre(0.f, 0.f, -Length * 0.5f);
+	const float HalfHeight = Length * 0.5f + Params.BodyRadius;
+
 	FVector Start = BodyCenter;
 	FVector Remaining = Delta;
 
 	for (int32 Iter = 0; Iter < Params.MaxSlideIterations && !Remaining.IsNearlyZero(0.001f); ++Iter)
 	{
 		FABSweepHit Hit;
-		if (!Sweep(Start, Start + Remaining, Params.BodyRadius, Hit))
+		if (!Sweep(Start + ToCentre, Start + Remaining + ToCentre, Params.BodyRadius, HalfHeight, Hit))
 		{
 			Start += Remaining;
 			Remaining = FVector::ZeroVector;
@@ -65,7 +70,7 @@ FVector FABLocomotionSolver::MoveBody(const FVector& Delta, const FABLocomotionP
 			continue;
 		}
 
-		const FVector Reached = Hit.Location + Hit.Normal * Skin;
+		const FVector Reached = Hit.Location - ToCentre + Hit.Normal * Skin;
 		const FVector Leftover = (Start + Remaining) - Reached;
 		Start = Reached;
 		Remaining = FVector::VectorPlaneProject(Leftover, Hit.Normal);
@@ -95,7 +100,7 @@ void FABLocomotionSolver::UpdateHand(int32 Index, const FABLocomotionInput& Inpu
 
 	FABSweepHit Hit;
 	const FVector Move = Target - From;
-	const bool bHit = Sweep(From, Target, Params.HandRadius, Hit);
+	const bool bHit = Sweep(From, Target, Params.HandRadius, 0.f, Hit);
 
 	// A hand touching a surface and moving away from it is free.
 	const bool bMovingAway = Hit.bStartPenetrating && FVector::DotProduct(Move, Hit.Normal) > 0.f;

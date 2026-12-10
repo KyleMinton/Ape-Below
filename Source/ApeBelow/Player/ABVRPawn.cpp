@@ -5,6 +5,7 @@
 #include "Player/ABGibbonAvatarComponent.h"
 #include "AI/ABHollowApe.h"
 #include "Game/ABAssets.h"
+#include "Game/ABGameContent.h"
 #include "ApeBelow.h"
 
 #include "Components/PointLightComponent.h"
@@ -135,7 +136,7 @@ void AABVRPawn::BeginPlay()
 
 	ChooseTrackingSource();
 
-	SlapSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_Slap.S_Slap"));
+	SlapSound = UABGameContent::Load(UABGameContent::Get().HandSlap);
 	if (Avatar->HasHands())
 	{
 		LeftHandMesh->SetVisibility(false);

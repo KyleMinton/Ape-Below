@@ -116,6 +116,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Body") TObjectPtr<UStaticMeshComponent> LegR;
 	UPROPERTY(VisibleAnywhere, Category = "Body") TObjectPtr<UPointLightComponent> EyeGlow;
 
+	/** Unrigged custom body from DA_GameContent (the rigged one uses the Character's Mesh). */
+	UPROPERTY(VisibleAnywhere, Category = "Body") TObjectPtr<UStaticMeshComponent> CustomStaticBody;
+
 	// --- Sound ---
 	UPROPERTY(VisibleAnywhere, Category = "Sound") TObjectPtr<UAudioComponent> BreathAudio;
 	UPROPERTY(VisibleAnywhere, Category = "Sound") TObjectPtr<UAudioComponent> HeartbeatAudio;
@@ -133,6 +136,9 @@ private:
 	bool MoveTo(const FVector& Location, float Speed);
 	FVector GetGrabPoint() const;
 	void PlayOneShot(USoundBase* Sound, float Volume = 1.f, float Pitch = 1.f);
+	void SetupCustomBody();
+	void UpdateCustomAnimation();
+	void PlayOneShotAnim(class UAnimSequence* Anim, bool bHoldLastFrame);
 
 	UPROPERTY(Transient) TObjectPtr<USoundBase> HowlSound;
 	UPROPERTY(Transient) TObjectPtr<USoundBase> StepSound;
@@ -142,6 +148,18 @@ private:
 	UPROPERTY(Transient) TObjectPtr<class UMaterialInstanceDynamic> EyeMaterial;
 
 	UPROPERTY(Transient) TObjectPtr<APawn> Target;
+
+	UPROPERTY(Transient) TObjectPtr<class UAnimSequence> IdleAnim;
+	UPROPERTY(Transient) TObjectPtr<class UAnimSequence> WalkAnim;
+	UPROPERTY(Transient) TObjectPtr<class UAnimSequence> RunAnim;
+	UPROPERTY(Transient) TObjectPtr<class UAnimSequence> HowlAnim;
+	UPROPERTY(Transient) TObjectPtr<class UAnimSequence> CatchAnim;
+	UPROPERTY(Transient) TObjectPtr<class UAnimSequence> CurrentLoopAnim;
+	bool bCustomBody = false;
+	bool bSkeletalSlots = false; // skeletal mesh driven by the animation slots (not an Anim Blueprint)
+	float OneShotUntil = 0.f;
+	float WalkAnimSpeed = 230.f;
+	float RunAnimSpeed = 520.f;
 
 	EABHollowState State = EABHollowState::Dormant;
 	float StateTime = 0.f;
@@ -153,6 +171,8 @@ private:
 	float WalkPhase = 0.f;
 	float LastStepPhase = 0.f;
 	float LookAroundUntil = 0.f;
+	/** Times the current search has re-planned after its path stopped short. */
+	int32 InvestigateRetries = 0;
 	FVector LastKnownLocation = FVector::ZeroVector;
 	FVector MoveGoal = FVector::ZeroVector;
 	bool bHasMoveGoal = false;

@@ -17,9 +17,17 @@ struct FABLocomotionParams
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Simulation", meta = (ClampMin = "1", ClampMax = "8"))
 	int32 MaxStepsPerFrame = 4;
 
-	/** Body collision sphere, centred on the head. */
+	/** Radius of the body collision: a capsule whose top is centred on the head. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Body", meta = (ClampMin = "5"))
 	float BodyRadius = 20.f;
+
+	/**
+	 * How far the body capsule reaches below the head centre (cm, to the centre of its bottom sphere).
+	 * The body rests on the ground with the head this high plus BodyRadius, so the avatar's torso
+	 * stands on the floor instead of sinking into it. 0 = head-only sphere (old behaviour).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Body", meta = (ClampMin = "0", ClampMax = "200"))
+	float BodyHeight = 60.f;
 
 	/** Hand collision sphere. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hands", meta = (ClampMin = "1"))
@@ -116,5 +124,8 @@ struct FABSweepHit
 	float PenetrationDepth = 0.f;
 };
 
-/** Sweep a sphere of Radius from Start to End. Returns true and fills OutHit on a blocking hit. */
-using FABSweepFunction = TFunction<bool(const FVector& Start, const FVector& End, float Radius, FABSweepHit& OutHit)>;
+/**
+ * Sweep a vertical capsule (HalfHeight > Radius) or a sphere (HalfHeight <= Radius) from Start to End.
+ * Start/End/OutHit.Location are the shape's centre. Returns true and fills OutHit on a blocking hit.
+ */
+using FABSweepFunction = TFunction<bool(const FVector& Start, const FVector& End, float Radius, float HalfHeight, FABSweepHit& OutHit)>;

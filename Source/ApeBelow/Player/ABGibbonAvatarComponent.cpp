@@ -1,5 +1,6 @@
 #include "Player/ABGibbonAvatarComponent.h"
 #include "Game/ABAssets.h"
+#include "Game/ABGameContent.h"
 #include "ApeBelow.h"
 
 #include "Components/StaticMeshComponent.h"
@@ -26,11 +27,7 @@ UStaticMeshComponent* UABGibbonAvatarComponent::MakePart(const TCHAR* Name, USta
 	Part->SetUsingAbsoluteRotation(true);
 	Part->SetUsingAbsoluteScale(true);
 	Part->RegisterComponent();
-	// Vertex-coloured meshes: give them the master material if it exists.
-	if (LoadObject<UMaterialInterface>(nullptr, ABAssets::MasterMaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
-	{
-		ABAssets::ApplyColor(Part, FLinearColor::White);
-	}
+	ABAssets::ApplyMaterials(Part, AvatarMaterialOverride, FLinearColor::White);
 	return Part;
 }
 
@@ -38,17 +35,14 @@ void UABGibbonAvatarComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	const TCHAR* Dir = TEXT("/Game/ApeBelow/Characters/Gibbon/");
-	auto Load = [Dir](const TCHAR* Asset)
-	{
-		return ABAssets::LoadMesh(*FString::Printf(TEXT("%s%s.%s"), Dir, Asset, Asset));
-	};
-
-	TorsoMesh = MakePart(TEXT("AvatarTorso"), Load(TEXT("SM_GibbonTorso")));
-	HeadMesh = MakePart(TEXT("AvatarHead"), Load(TEXT("SM_GibbonHead")));
-	HandMeshL = MakePart(TEXT("AvatarHandL"), Load(TEXT("SM_GibbonHand_L")));
-	HandMeshR = MakePart(TEXT("AvatarHandR"), Load(TEXT("SM_GibbonHand_R")));
-	UStaticMesh* Arm = Load(TEXT("SM_GibbonArm"));
+	// Meshes come from DA_GameContent (Content/ApeBelow/Data) so they can be swapped without code.
+	const UABGameContent& Content = UABGameContent::Get();
+	AvatarMaterialOverride = UABGameContent::Load(Content.AvatarMaterial);
+	TorsoMesh = MakePart(TEXT("AvatarTorso"), UABGameContent::Load(Content.AvatarTorso));
+	HeadMesh = MakePart(TEXT("AvatarHead"), UABGameContent::Load(Content.AvatarHead));
+	HandMeshL = MakePart(TEXT("AvatarHandL"), UABGameContent::Load(Content.AvatarHandLeft));
+	HandMeshR = MakePart(TEXT("AvatarHandR"), UABGameContent::Load(Content.AvatarHandRight));
+	UStaticMesh* Arm = UABGameContent::Load(Content.AvatarArm);
 	ArmMeshL = MakePart(TEXT("AvatarArmL"), Arm);
 	ArmMeshR = MakePart(TEXT("AvatarArmR"), Arm);
 

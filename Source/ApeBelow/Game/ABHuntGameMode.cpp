@@ -1,5 +1,6 @@
 #include "Game/ABHuntGameMode.h"
 #include "Game/ABAssets.h"
+#include "Game/ABGameContent.h"
 #include "Game/ABOrePickup.h"
 #include "AI/ABHollowApe.h"
 #include "Player/ABVRPawn.h"
@@ -38,11 +39,12 @@ void AABHuntGameMode::BeginPlay()
 		++OreRequired;
 	}
 
-	AmbientSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_CaveAmbience.S_CaveAmbience"));
-	WinSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_Win.S_Win"));
+	const UABGameContent& Content = UABGameContent::Get();
+	AmbientSound = UABGameContent::Load(Content.CaveAmbience);
+	WinSound = UABGameContent::Load(Content.WinSting);
 	if (AmbientSound)
 	{
-		UGameplayStatics::SpawnSound2D(this, AmbientSound, 0.6f);
+		UGameplayStatics::SpawnSound2D(this, AmbientSound, Content.CaveAmbienceVolume);
 	}
 
 	UE_LOG(LogApeBelow, Log, TEXT("Hunt round started: %d glowstones to find"), OreRequired);

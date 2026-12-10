@@ -4,6 +4,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/Material.h"
 #include "Materials/MaterialInterface.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
@@ -40,7 +41,14 @@ UMaterialInstanceDynamic* ABAssets::ApplyColor(UPrimitiveComponent* Component, c
 		return nullptr;
 	}
 
-	UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, MasterMaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, MasterMaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* Base = Master;
+	// Keep a material instance of the master (e.g. MI_Cave with a texture set) as the parent.
+	UMaterialInterface* Current = Component->GetMaterial(0);
+	if (Master && Current && Current->GetBaseMaterial() == Master->GetBaseMaterial())
+	{
+		Base = Current;
+	}
 	const bool bMaster = Base != nullptr;
 	if (!Base)
 	{
@@ -64,6 +72,32 @@ UMaterialInstanceDynamic* ABAssets::ApplyColor(UPrimitiveComponent* Component, c
 		Component->SetMaterial(i, MID);
 	}
 	return MID;
+}
+
+void ABAssets::ApplyMaterials(UPrimitiveComponent* Component, UMaterialInterface* Override, const FLinearColor& Color, const FLinearColor& Emissive)
+{
+	if (!Component)
+	{
+		return;
+	}
+	if (Override)
+	{
+		for (int32 i = 0; i < FMath::Max(1, Component->GetNumMaterials()); ++i)
+		{
+			Component->SetMaterial(i, Override);
+		}
+		return;
+	}
+	UMaterialInterface* Master = LoadObject<UMaterialInterface>(nullptr, MasterMaterialPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UMaterialInterface* Current = Component->GetMaterial(0);
+	const bool bOurs = !Current
+		|| Current == UMaterial::GetDefaultMaterial(MD_Surface)
+		|| Current->GetPathName().StartsWith(TEXT("/Engine/BasicShapes/"))
+		|| (Master && Current->GetBaseMaterial() == Master->GetBaseMaterial());
+	if (bOurs)
+	{
+		ApplyColor(Component, Color, Emissive);
+	}
 }
 
 USoundAttenuation* ABAssets::MakeAttenuation(UObject* Outer, float FalloffDistance, float InnerRadius)

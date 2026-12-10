@@ -61,7 +61,7 @@ public:
 
 private:
 	FABLocomotionInput BuildInput(const UABTrackingSource& Source, const FQuat& PlayspaceRotation) const;
-	bool SweepSphere(const FVector& Start, const FVector& End, float Radius, FABSweepHit& OutHit) const;
+	bool SweepSphere(const FVector& Start, const FVector& End, float Radius, float HalfHeight, FABSweepHit& OutHit) const;
 	void DrawDebug() const;
 
 	FABLocomotionSolver Solver;

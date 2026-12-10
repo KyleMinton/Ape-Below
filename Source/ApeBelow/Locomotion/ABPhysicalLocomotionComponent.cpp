@@ -28,7 +28,7 @@ FABLocomotionInput UABPhysicalLocomotionComponent::BuildInput(const UABTrackingS
 	return Input;
 }
 
-bool UABPhysicalLocomotionComponent::SweepSphere(const FVector& Start, const FVector& End, float Radius, FABSweepHit& OutHit) const
+bool UABPhysicalLocomotionComponent::SweepSphere(const FVector& Start, const FVector& End, float Radius, float HalfHeight, FABSweepHit& OutHit) const
 {
 	const UWorld* World = GetWorld();
 	if (!World)
@@ -43,7 +43,7 @@ bool UABPhysicalLocomotionComponent::SweepSphere(const FVector& Start, const FVe
 	ObjectParams.AddObjectTypesToQuery(ECC_WorldDynamic);
 
 	FHitResult Hit;
-	if (!World->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, ObjectParams, FCollisionShape::MakeSphere(Radius), Params))
+	if (!World->SweepSingleByObjectType(Hit, Start, End, FQuat::Identity, ObjectParams, HalfHeight > Radius ? FCollisionShape::MakeCapsule(Radius, HalfHeight) : FCollisionShape::MakeSphere(Radius), Params))
 	{
 		return false;
 	}
@@ -71,9 +71,9 @@ void UABPhysicalLocomotionComponent::Simulate(float DeltaSeconds, const UABTrack
 		}
 	}
 
-	const FABSweepFunction Sweep = [this](const FVector& Start, const FVector& End, float Radius, FABSweepHit& OutHit)
+	const FABSweepFunction Sweep = [this](const FVector& Start, const FVector& End, float Radius, float HalfHeight, FABSweepHit& OutHit)
 	{
-		return SweepSphere(Start, End, Radius, OutHit);
+		return SweepSphere(Start, End, Radius, HalfHeight, OutHit);
 	};
 
 	const float StepDt = 1.f / FMath::Max(1.f, P.StepRate);
@@ -136,6 +136,7 @@ void UABPhysicalLocomotionComponent::DrawDebug() const
 			DrawDebugLine(World, Hand.Position, Hand.Target, Color, false, -1.f, 0, 0.5f);
 		}
 	}
-	DrawDebugSphere(World, Solver.BodyCenter, P.BodyRadius, 12, Solver.bTouching ? FColor::Green : FColor::Blue, false, -1.f, 0, 0.3f);
+	DrawDebugCapsule(World, Solver.BodyCenter - FVector(0.f, 0.f, P.BodyHeight * 0.5f), P.BodyHeight * 0.5f + P.BodyRadius, P.BodyRadius,
+		FQuat::Identity, Solver.bTouching ? FColor::Green : FColor::Blue, false, -1.f, 0, 0.3f);
 	DrawDebugDirectionalArrow(World, Solver.BodyCenter, Solver.BodyCenter + Solver.Velocity * 0.1f, 5.f, FColor::Yellow, false, -1.f, 0, 0.5f);
 }

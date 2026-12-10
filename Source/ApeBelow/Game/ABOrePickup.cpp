@@ -1,5 +1,6 @@
 #include "Game/ABOrePickup.h"
 #include "Game/ABAssets.h"
+#include "Game/ABGameContent.h"
 #include "Game/ABHuntGameMode.h"
 #include "AI/ABHollowApe.h"
 #include "Player/ABVRPawn.h"
@@ -34,10 +35,14 @@ void AABOrePickup::BeginPlay()
 {
 	Super::BeginPlay();
 
+	const UABGameContent& Content = UABGameContent::Get();
+	if (UStaticMesh* Custom = UABGameContent::Load(Content.GlowstoneMesh))
+	{
+		Crystal->SetStaticMesh(Custom); // DA_GameContent wins over what the level placed
+	}
 	if (!Crystal->GetStaticMesh())
 	{
-		UStaticMesh* Mesh = ABAssets::LoadMesh(TEXT("/Game/ApeBelow/Environment/SM_Glowstone.SM_Glowstone"));
-		if (!Mesh)
+		UStaticMesh* Mesh = nullptr;
 		{
 			Mesh = ABAssets::BasicShape(TEXT("Cone"));
 			Crystal->SetRelativeScale3D(FVector(0.3f, 0.3f, 0.6f));
@@ -45,9 +50,9 @@ void AABOrePickup::BeginPlay()
 		}
 		Crystal->SetStaticMesh(Mesh);
 	}
-	ABAssets::ApplyColor(Crystal, GlowColor * 0.3f, GlowColor * 4.f);
+	ABAssets::ApplyMaterials(Crystal, UABGameContent::Load(Content.GlowstoneMaterial), GlowColor * 0.3f, GlowColor * 4.f);
 	Glow->SetLightColor(GlowColor);
-	PickupSound = ABAssets::LoadSound(TEXT("/Game/ApeBelow/Audio/S_OrePickup.S_OrePickup"));
+	PickupSound = UABGameContent::Load(Content.GlowstonePickup);
 	Phase = FMath::FRand() * 10.f;
 }
 
