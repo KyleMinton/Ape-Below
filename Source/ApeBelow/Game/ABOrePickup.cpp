@@ -80,7 +80,7 @@ void AABOrePickup::Tick(float DeltaSeconds)
 		const bool bTouch =
 			FVector::Dist(Pawn->GetRenderedHandLocation(EABHand::Left), Here) < Reach ||
 			FVector::Dist(Pawn->GetRenderedHandLocation(EABHand::Right), Here) < Reach ||
-			FVector::Dist(Pawn->GetHeadWorldTransform().GetLocation(), Here) < Reach;
+			FVector::Dist(Pawn->GetEyeTransform().GetLocation(), Here) < Reach;
 		if (bTouch)
 		{
 			Collect(Pawn);

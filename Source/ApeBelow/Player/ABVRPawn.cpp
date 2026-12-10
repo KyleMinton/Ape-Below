@@ -86,18 +86,18 @@ AABVRPawn::AABVRPawn()
 	HeadLamp->SetupAttachment(Camera);
 	HeadLamp->SetRelativeLocation(FVector(10.f, 0.f, 15.f));
 	HeadLamp->SetLightColor(FLinearColor(0.75f, 0.8f, 1.f));
-	HeadLamp->SetIntensity(1200.f);
-	HeadLamp->SetAttenuationRadius(900.f);
+	HeadLamp->SetIntensity(2200.f);
+	HeadLamp->SetAttenuationRadius(1200.f);
 	HeadLamp->SetCastShadows(false);
 
 	// Text faces -X by default, so turn it to face the camera.
 	MessageText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("MessageText"));
 	MessageText->SetupAttachment(Camera);
-	MessageText->SetRelativeLocation(FVector(140.f, 0.f, 0.f));
+	MessageText->SetRelativeLocation(FVector(90.f, 0.f, 0.f));
 	MessageText->SetRelativeRotation(FRotator(0.f, 180.f, 0.f));
 	MessageText->SetHorizontalAlignment(EHTA_Center);
 	MessageText->SetVerticalAlignment(EVRTA_TextCenter);
-	MessageText->SetWorldSize(7.f);
+	MessageText->SetWorldSize(4.5f);
 	MessageText->SetText(FText::GetEmpty());
 	MessageText->SetCastShadow(false);
 	MessageText->SetOnlyOwnerSee(true);
@@ -259,6 +259,11 @@ void AABVRPawn::ApplyLocomotion()
 		LeftHandMesh->GetComponentLocation(), LeftHandMesh->GetComponentQuat(),
 		RightHandMesh->GetComponentLocation(), RightHandMesh->GetComponentQuat(),
 		GetWorld()->GetDeltaSeconds());
+}
+
+FTransform AABVRPawn::GetEyeTransform() const
+{
+	return Camera ? Camera->GetComponentTransform() : GetActorTransform();
 }
 
 FVector AABVRPawn::GetRenderedHandLocation(EABHand Hand) const

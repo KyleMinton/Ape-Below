@@ -24,8 +24,10 @@
 
 namespace
 {
-	const FLinearColor SkinColor(0.50f, 0.50f, 0.54f);
-	const FLinearColor DarkSkin(0.12f, 0.11f, 0.12f);
+	// Matted near-black fur with a pale, bony face: reads as a silhouette with a mask in the dark.
+	const FLinearColor SkinColor(0.045f, 0.04f, 0.042f);
+	const FLinearColor FaceColor(0.42f, 0.38f, 0.33f);
+	const FLinearColor MouthColor(0.08f, 0.0f, 0.0f);
 	const FLinearColor EyeCalm(3.f, 0.25f, 0.05f);
 	const FLinearColor EyeHunt(25.f, 0.6f, 0.1f);
 
@@ -33,7 +35,7 @@ namespace
 	{
 		if (const AABVRPawn* VR = Cast<AABVRPawn>(Pawn))
 		{
-			return VR->GetHeadWorldTransform().GetLocation();
+			return VR->GetEyeTransform().GetLocation();
 		}
 		return Pawn ? Pawn->GetPawnViewLocation() : FVector::ZeroVector;
 	}
@@ -119,8 +121,8 @@ void AABHollowApe::BuildBody()
 	HandL = Part(TEXT("HandL"), ShoulderL, TEXT("Sphere"), FVector(5.f, 0.f, -150.f), FVector(0.32f, 0.26f, 0.2f));
 	HandR = Part(TEXT("HandR"), ShoulderR, TEXT("Sphere"), FVector(5.f, 0.f, -150.f), FVector(0.32f, 0.26f, 0.2f));
 
-	LegL = Part(TEXT("LegL"), BodyRoot, TEXT("Cylinder"), FVector(-25.f, -24.f, -72.f), FVector(0.24f, 0.24f, 0.9f), FRotator(0.f, 0.f, 0.f));
-	LegR = Part(TEXT("LegR"), BodyRoot, TEXT("Cylinder"), FVector(-25.f, 24.f, -72.f), FVector(0.24f, 0.24f, 0.9f), FRotator(0.f, 0.f, 0.f));
+	LegL = Part(TEXT("LegL"), BodyRoot, TEXT("Cylinder"), FVector(-30.f, -26.f, -78.f), FVector(0.26f, 0.26f, 0.75f), FRotator(0.f, 0.f, 0.f));
+	LegR = Part(TEXT("LegR"), BodyRoot, TEXT("Cylinder"), FVector(-30.f, 26.f, -78.f), FVector(0.26f, 0.26f, 0.75f), FRotator(0.f, 0.f, 0.f));
 }
 
 void AABHollowApe::BeginPlay()
@@ -133,8 +135,8 @@ void AABHollowApe::BeginPlay()
 	{
 		ABAssets::ApplyColor(C, SkinColor);
 	}
-	ABAssets::ApplyColor(Muzzle, DarkSkin);
-	ABAssets::ApplyColor(Jaw, DarkSkin);
+	ABAssets::ApplyColor(Muzzle, FaceColor);
+	ABAssets::ApplyColor(Jaw, MouthColor, FLinearColor(0.15f, 0.f, 0.f));
 	EyeMaterial = ABAssets::ApplyColor(EyeL, FLinearColor::Black, EyeCalm);
 	if (EyeMaterial)
 	{
@@ -352,15 +354,28 @@ void AABHollowApe::ThinkSenses()
 	if (State == EABHollowState::Chase && Target)
 	{
 		const FVector TargetHead = HeadOf(Target);
-		if (FVector::Dist(TargetHead, GetGrabPoint()) <= CatchRadius || FVector::Dist2D(TargetHead, GetActorLocation()) <= CatchRadius * 0.6f && FMath::Abs(TargetHead.Z - GetActorLocation().Z) < 220.f)
+		// Long arms: anything within reach around it counts, wherever it faces.
+		const bool bInReach = FVector::Dist2D(TargetHead, GetActorLocation()) <= CatchRadius + 40.f && FMath::Abs(TargetHead.Z - GetActorLocation().Z) < 250.f;
+		if (bInReach || FVector::Dist(TargetHead, GetGrabPoint()) <= CatchRadius)
 		{
 			SetState(EABHollowState::Kill);
 			if (AAIController* AI = Cast<AAIController>(GetController()))
 			{
 				AI->StopMovement();
 			}
-			const FVector ToTarget = (TargetHead - GetActorLocation()).GetSafeNormal2D();
-			SetActorRotation(ToTarget.Rotation());
+			// Jumpscare: put its face right in front of the player's eyes, wherever they were looking.
+			FVector ViewDir = (GetActorLocation() - TargetHead).GetSafeNormal2D();
+			if (const AABVRPawn* VR = Cast<AABVRPawn>(Target))
+			{
+				ViewDir = VR->GetEyeTransform().GetRotation().GetForwardVector().GetSafeNormal2D();
+			}
+			// Its head sits ~48 cm ahead of and ~87 cm above its centre when it rears up.
+			// Keep its feet on its own floor height so it never sinks into the ground.
+			const FVector Spot = TargetHead + ViewDir * (70.f + 48.f);
+			SetActorLocation(FVector(Spot.X, Spot.Y, GetActorLocation().Z), false, nullptr, ETeleportType::TeleportPhysics);
+			SetActorRotation((-ViewDir).Rotation());
+			UE_LOG(LogApeBelow, Log, TEXT("Hollow jumpscare: player head %s, view %s, hollow now %s (head %s)"),
+				*TargetHead.ToCompactString(), *ViewDir.ToCompactString(), *GetActorLocation().ToCompactString(), *Head->GetComponentLocation().ToCompactString());
 			PlayOneShot(ScreamSound, 1.f);
 			UE_LOG(LogApeBelow, Log, TEXT("Hollow caught %s"), *GetNameSafe(Target));
 			if (AABHuntGameMode* GM = GetWorld()->GetAuthGameMode<AABHuntGameMode>())
@@ -484,11 +499,31 @@ void AABHollowApe::UpdateMovement(float DeltaSeconds)
 	}
 	case EABHollowState::Chase:
 	{
+		if (!Target)
+		{
+			break;
+		}
+		const FVector TargetHead = HeadOf(Target);
+		const FVector ToTarget = TargetHead - GetActorLocation();
+		if (Now - LastSeenTime < 0.5f && ToTarget.Size2D() < 400.f)
+		{
+			// Close and in sight: lunge straight at it (the player may be off the navmesh, on a rock or ledge).
+			if (bHasMoveGoal)
+			{
+				AI->StopMovement();
+				bHasMoveGoal = false;
+			}
+			GetCharacterMovement()->MaxWalkSpeed = ChaseSpeed;
+			AddMovementInput(ToTarget.GetSafeNormal2D(), 1.f);
+			SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0.f, ToTarget.Rotation().Yaw, 0.f), DeltaSeconds, 10.f));
+			RepathTimer = 0.f;
+			break;
+		}
 		RepathTimer -= DeltaSeconds;
-		if (RepathTimer <= 0.f && Target)
+		if (RepathTimer <= 0.f)
 		{
 			RepathTimer = 0.25f;
-			MoveTo(Now - LastSeenTime < 0.5f ? HeadOf(Target) : LastKnownLocation, ChaseSpeed);
+			MoveTo(Now - LastSeenTime < 0.5f ? TargetHead : LastKnownLocation, ChaseSpeed);
 		}
 		break;
 	}

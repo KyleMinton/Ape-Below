@@ -52,6 +52,10 @@ public:
 
 	USceneComponent* GetVROrigin() const { return VROrigin; }
 
+	/** The rendered eye position and view direction (camera), world space. */
+	UFUNCTION(BlueprintPure, Category = "Ape Below|Tracking")
+	FTransform GetEyeTransform() const;
+
 	/** Where the hand is drawn this frame (stopped at surfaces), world space. */
 	UFUNCTION(BlueprintPure, Category = "Ape Below|Tracking")
 	FVector GetRenderedHandLocation(EABHand Hand) const;

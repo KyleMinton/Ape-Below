@@ -53,6 +53,7 @@ private:
 	void RestartRound();
 	void Broadcast(const FString& Message, float Duration, const FLinearColor& Color);
 	void PushObjective();
+	void LogReachability();
 
 	EABRoundState RoundState = EABRoundState::Playing;
 	int32 OreCollected = 0;

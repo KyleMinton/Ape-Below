@@ -10,6 +10,10 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "NavigationPath.h"
+#include "NavigationSystem.h"
 #include "TimerManager.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -41,6 +45,77 @@ void AABHuntGameMode::BeginPlay()
 	}
 
 	UE_LOG(LogApeBelow, Log, TEXT("Hunt round started: %d glowstones to find"), OreRequired);
+
+	// Once the runtime navmesh has built, check every goal is reachable (log only).
+	FTimerHandle NavCheck;
+	GetWorldTimerManager().SetTimer(NavCheck, this, &AABHuntGameMode::LogReachability, 10.f, false);
+
+	// -ABHuntTest: automated smoke test. Wakes the Hollow fast, makes a noise at the player
+	// and takes screenshots, so a headless run shows the whole hunt -> catch -> restart loop.
+	if (FParse::Param(FCommandLine::Get(), TEXT("ABHuntTest")))
+	{
+		UE_LOG(LogApeBelow, Log, TEXT("ABHuntTest: smoke test mode"));
+		for (TActorIterator<AABHollowApe> It(GetWorld()); It; ++It)
+		{
+			It->WakeDelay = 4.f;
+		}
+		FTimerHandle Shot1, Noise, Shot2;
+		GetWorldTimerManager().SetTimer(Shot1, [this]() { if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->ConsoleCommand(TEXT("HighResShot 1280x720")); } }, 3.f, false);
+		GetWorldTimerManager().SetTimer(Noise, [this]()
+		{
+			if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
+			{
+				if (APawn* P = PC->GetPawn())
+				{
+					UE_LOG(LogApeBelow, Log, TEXT("ABHuntTest: loud noise at the player"));
+					AABHollowApe::ReportNoise(this, P->GetActorLocation(), 100000.f);
+				}
+			}
+		}, 8.f, false);
+		GetWorldTimerManager().SetTimer(Shot2, [this]() { if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->ConsoleCommand(TEXT("HighResShot 1280x720")); } }, 4.f, true);
+		FTimerHandle Trace;
+		GetWorldTimerManager().SetTimer(Trace, [this]()
+		{
+			APlayerController* PC = GetWorld()->GetFirstPlayerController();
+			for (TActorIterator<AABHollowApe> It(GetWorld()); It; ++It)
+			{
+				const float Dist = PC && PC->GetPawn() ? FVector::Dist(PC->GetPawn()->GetActorLocation(), It->GetActorLocation()) / 100.f : -1.f;
+				UE_LOG(LogApeBelow, Log, TEXT("ABHuntTest: Hollow at %s, %s, speed %.0f, %.1f m from player"),
+					*It->GetActorLocation().ToCompactString(), *UEnum::GetValueAsString(It->GetHollowState()), It->GetVelocity().Size(), Dist);
+			}
+		}, 2.f, true);
+	}
+}
+
+void AABHuntGameMode::LogReachability()
+{
+	UNavigationSystemV1* Nav = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!Nav || !PC || !PC->GetPawn())
+	{
+		UE_LOG(LogApeBelow, Warning, TEXT("Reachability: no navigation system or player"));
+		return;
+	}
+	FVector From = PC->GetPawn()->GetActorLocation();
+	FNavLocation Projected;
+	if (Nav->ProjectPointToNavigation(From, Projected, FVector(300.f, 300.f, 400.f)))
+	{
+		From = Projected.Location;
+	}
+	else
+	{
+		UE_LOG(LogApeBelow, Warning, TEXT("Reachability: player start is not on the navmesh (navmesh built: %s)"),
+			Nav->GetDefaultNavDataInstance() ? TEXT("yes") : TEXT("no"));
+	}
+	auto Check = [&](const AActor* Goal)
+	{
+		UNavigationPath* Path = Nav->FindPathToLocationSynchronously(GetWorld(), From, Goal->GetActorLocation());
+		const bool bOk = Path && Path->IsValid() && !Path->IsPartial();
+		UE_LOG(LogApeBelow, Log, TEXT("Reachability: %s %s (%.0f m)"), *Goal->GetActorNameOrLabel(),
+			bOk ? TEXT("OK") : TEXT("UNREACHABLE"), Path ? Path->GetPathLength() / 100.f : -1.f);
+	};
+	for (TActorIterator<AABOrePickup> It(GetWorld()); It; ++It) { Check(*It); }
+	for (TActorIterator<AABHollowApe> It(GetWorld()); It; ++It) { Check(*It); }
 }
 
 void AABHuntGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
@@ -113,6 +188,11 @@ void AABHuntGameMode::OnPlayerCaught(APawn* Victim, AABHollowApe* Hollow)
 	if (RoundState == EABRoundState::Playing)
 	{
 		EndRound(EABRoundState::Lost, Victim);
+		if (FParse::Param(FCommandLine::Get(), TEXT("ABHuntTest")))
+		{
+			FTimerHandle Shot;
+			GetWorldTimerManager().SetTimer(Shot, [this]() { if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->ConsoleCommand(TEXT("HighResShot 1280x720")); } }, 0.25f, false);
+		}
 	}
 }
 
@@ -129,15 +209,17 @@ void AABHuntGameMode::EndRound(EABRoundState Result, APawn* Player)
 		}
 	}
 
-	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	// Fade most of the way (not fully) so the result text stays readable in the headset.
+	auto FadeAll = [this](const FColor& To, float Alpha, float Time)
 	{
-		if (APlayerController* PC = It->Get())
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 		{
-			const FColor FadeTo = Result == EABRoundState::Won ? FColor(200, 230, 255) : FColor::Black;
-			// Let the jumpscare land for a moment before the screen goes.
-			PC->ClientSetCameraFade(true, FadeTo, FVector2D(0.f, 1.f), Result == EABRoundState::Won ? 4.f : 2.f);
+			if (APlayerController* PC = It->Get())
+			{
+				PC->ClientSetCameraFade(true, To, FVector2D(0.f, Alpha), Time);
+			}
 		}
-	}
+	};
 
 	if (Result == EABRoundState::Won)
 	{
@@ -145,11 +227,19 @@ void AABHuntGameMode::EndRound(EABRoundState Result, APawn* Player)
 		{
 			UGameplayStatics::SpawnSound2D(this, WinSound);
 		}
-		Broadcast(TEXT("YOU ESCAPED\nwith every glowstone."), RestartDelay, FLinearColor(0.5f, 1.f, 0.6f));
+		FadeAll(FColor(170, 200, 230), 0.75f, 3.f);
+		Broadcast(TEXT("YOU ESCAPED\nwith every glowstone."), RestartDelay, FLinearColor(0.2f, 0.6f, 0.25f));
 	}
 	else
 	{
-		Broadcast(FString::Printf(TEXT("THE HOLLOW GOT YOU\n%d / %d glowstones"), OreCollected, OreRequired), RestartDelay, FLinearColor(1.f, 0.15f, 0.1f));
+		// Let the jumpscare land before the screen goes.
+		const int32 Got = OreCollected;
+		FTimerHandle After;
+		GetWorldTimerManager().SetTimer(After, [this, FadeAll, Got]()
+		{
+			FadeAll(FColor(20, 0, 0), 0.9f, 1.f);
+			Broadcast(FString::Printf(TEXT("THE HOLLOW GOT YOU\n%d / %d glowstones"), Got, OreRequired), RestartDelay, FLinearColor(1.f, 0.15f, 0.1f));
+		}, 1.4f, false);
 	}
 
 	GetWorldTimerManager().SetTimer(RestartTimer, this, &AABHuntGameMode::RestartRound, RestartDelay, false);
