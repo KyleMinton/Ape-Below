@@ -13,10 +13,11 @@ class UMaterialInterface;
  * head follows the HMD, torso hangs under it facing the body's yaw, hands follow the
  * (surface-stopped) hand positions, and a stretchy arm segment joins shoulder to wrist.
  *
- * Meshes come from ArtSource/GibbonAvatar (split by tools/split_avatar.py):
- * SM_GibbonTorso (origin at neck), SM_GibbonHead (origin at head centre),
- * SM_GibbonHand_L/R (origin at palm, fingers +X), SM_GibbonArm (100 cm along +X).
- * If they are missing the component draws nothing and the pawn keeps its sphere hands.
+ * The parts are ordinary mesh components on BP_ABVRPawn (AvatarTorso, AvatarHead, AvatarHandL/R,
+ * AvatarArmL/R), so they show in the Blueprint viewport in a standing rest pose and their mesh and
+ * materials can be changed there. Pivots: torso at the neck, head at its centre, hands at the palm
+ * with fingers along +X, arm 100 cm along +X. A part with no mesh is simply not drawn; with no hand
+ * meshes the pawn shows its sphere hands instead.
  */
 UCLASS(ClassGroup = (ApeBelow), meta = (BlueprintSpawnableComponent))
 class APEBELOW_API UABGibbonAvatarComponent : public USceneComponent
@@ -26,7 +27,14 @@ class APEBELOW_API UABGibbonAvatarComponent : public USceneComponent
 public:
 	UABGibbonAvatarComponent();
 
-	virtual void BeginPlay() override;
+	/** Hand the component the mesh parts it drives. Any may be null. */
+	void SetParts(UStaticMeshComponent* Torso, UStaticMeshComponent* Head, UStaticMeshComponent* HandL, UStaticMeshComponent* HandR, UStaticMeshComponent* ArmL, UStaticMeshComponent* ArmR);
+
+	/** Pose the parts standing on this component's origin (the floor), for the Blueprint viewport. */
+	void ApplyRestPose();
+
+	/** Switch the parts to world-space placement for play. Call once at BeginPlay. */
+	void StartTracking();
 
 	/** Place the body for this frame. All inputs in world space. */
 	void UpdateAvatar(const FTransform& Head, const FVector& LeftHandPos, const FQuat& LeftHandRot, const FVector& RightHandPos, const FQuat& RightHandRot, float DeltaSeconds);
@@ -61,14 +69,17 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Ape Below|Avatar")
 	FRotator RightHandRotationOffset = FRotator(0.f, 0.f, 0.f);
 
+	/** Eye height of the standing rest pose shown in the Blueprint viewport, cm above the floor. */
+	UPROPERTY(EditAnywhere, Category = "Ape Below|Avatar")
+	float RestEyeHeight = 150.f;
+
 	/** The local player doesn't see their own head (it would fill the view). */
 	UPROPERTY(EditAnywhere, Category = "Ape Below|Avatar")
 	bool bHideHeadForOwner = true;
 
 private:
-	UStaticMeshComponent* MakePart(const TCHAR* Name, UStaticMesh* Mesh);
+	void Pose(const FTransform& Head, const FVector& LeftHandPos, const FQuat& LeftHandRot, const FVector& RightHandPos, const FQuat& RightHandRot, const FQuat& BodyRot, bool bWorld);
 
-	UPROPERTY(Transient) TObjectPtr<UMaterialInterface> AvatarMaterialOverride;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> TorsoMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HeadMesh;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> HandMeshL;

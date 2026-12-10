@@ -37,6 +37,7 @@ public:
 	AABVRPawn();
 
 	virtual void BeginPlay() override;
+	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void NotifyControllerChanged() override;
@@ -108,6 +109,26 @@ protected:
 	/** Gibbon body drawn from head and hands (meshes load at BeginPlay). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UABGibbonAvatarComponent> Avatar;
+
+	// Gibbon body parts, driven by Avatar from head and hand tracking. Change their mesh or
+	// materials here in the Blueprint; the viewport shows them in a standing rest pose.
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Avatar")
+	TObjectPtr<UStaticMeshComponent> AvatarTorso;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Avatar")
+	TObjectPtr<UStaticMeshComponent> AvatarHead;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Avatar")
+	TObjectPtr<UStaticMeshComponent> AvatarHandL;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Avatar")
+	TObjectPtr<UStaticMeshComponent> AvatarHandR;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Avatar")
+	TObjectPtr<UStaticMeshComponent> AvatarArmL;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components|Avatar")
+	TObjectPtr<UStaticMeshComponent> AvatarArmR;
 
 	/** Head torch: a cone of light where the player looks (sits at the eyes, so it never lights its own head). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")

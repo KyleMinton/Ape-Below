@@ -32,29 +32,8 @@ public:
 	/** The DA_GameContent asset if it exists, otherwise the built-in defaults. Never null. */
 	static const UABGameContent& Get();
 
-	// ---------------------------------------------------------------- Player avatar
-	// Unrigged parts placed from head and hand tracking. Pivots: torso at the neck, head at its
-	// centre, hands at the palm with fingers along +X. Fine-tune placement on BP_ABVRPawn > Avatar.
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "1 Player Avatar")
-	TSoftObjectPtr<UStaticMesh> AvatarTorso;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "1 Player Avatar")
-	TSoftObjectPtr<UStaticMesh> AvatarHead;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "1 Player Avatar")
-	TSoftObjectPtr<UStaticMesh> AvatarHandLeft;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "1 Player Avatar")
-	TSoftObjectPtr<UStaticMesh> AvatarHandRight;
-
-	/** Stretched from shoulder to wrist; model it 100 cm long along +X. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "1 Player Avatar")
-	TSoftObjectPtr<UStaticMesh> AvatarArm;
-
-	/** Optional: used on every avatar part instead of their own materials. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "1 Player Avatar")
-	TSoftObjectPtr<UMaterialInterface> AvatarMaterial;
+	// The player avatar's parts are components on BP_ABVRPawn (AvatarTorso, AvatarHead, ...):
+	// change their meshes there, where you can see them.
 
 	// ---------------------------------------------------------------- Monster
 	// Leave both meshes empty to use the built-in placeholder body.

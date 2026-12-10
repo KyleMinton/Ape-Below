@@ -84,6 +84,30 @@ AABVRPawn::AABVRPawn()
 	Avatar = CreateDefaultSubobject<UABGibbonAvatarComponent>(TEXT("Avatar"));
 	Avatar->SetupAttachment(VROrigin);
 
+	// The gibbon parts are real components so they show (and can be swapped) in the Blueprint.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> TorsoAsset(TEXT("/Game/ApeBelow/Characters/Gibbon/SM_GibbonTorso.SM_GibbonTorso"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> HeadAsset(TEXT("/Game/ApeBelow/Characters/Gibbon/SM_GibbonHead.SM_GibbonHead"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> HandLAsset(TEXT("/Game/ApeBelow/Characters/Gibbon/SM_GibbonHand_L.SM_GibbonHand_L"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> HandRAsset(TEXT("/Game/ApeBelow/Characters/Gibbon/SM_GibbonHand_R.SM_GibbonHand_R"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> ArmAsset(TEXT("/Game/ApeBelow/Characters/Gibbon/SM_GibbonArm.SM_GibbonArm"));
+	auto MakePart = [this](const TCHAR* Name, UStaticMesh* PartMesh) -> UStaticMeshComponent*
+	{
+		UStaticMeshComponent* Part = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Part->SetupAttachment(Avatar);
+		Part->SetStaticMesh(PartMesh);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetCastShadow(false);
+		return Part;
+	};
+	AvatarTorso = MakePart(TEXT("AvatarTorso"), TorsoAsset.Object);
+	AvatarHead = MakePart(TEXT("AvatarHead"), HeadAsset.Object);
+	AvatarHandL = MakePart(TEXT("AvatarHandL"), HandLAsset.Object);
+	AvatarHandR = MakePart(TEXT("AvatarHandR"), HandRAsset.Object);
+	AvatarArmL = MakePart(TEXT("AvatarArmL"), ArmAsset.Object);
+	AvatarArmR = MakePart(TEXT("AvatarArmR"), ArmAsset.Object);
+	Avatar->SetParts(AvatarTorso, AvatarHead, AvatarHandL, AvatarHandR, AvatarArmL, AvatarArmR);
+	Avatar->ApplyRestPose();
+
 	HeadLamp = CreateDefaultSubobject<USpotLightComponent>(TEXT("HeadLamp"));
 	HeadLamp->SetupAttachment(Camera);
 	HeadLamp->SetRelativeLocation(FVector(2.f, 0.f, 0.f));
@@ -126,6 +150,17 @@ AABVRPawn::AABVRPawn()
 	WristText->SetOnlyOwnerSee(true);
 }
 
+void AABVRPawn::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	// Re-pose after Blueprint edits (scale, rest height, new meshes) so the viewport stays right.
+	Avatar->SetParts(AvatarTorso, AvatarHead, AvatarHandL, AvatarHandR, AvatarArmL, AvatarArmR);
+	if (!GetWorld() || !GetWorld()->IsGameWorld())
+	{
+		Avatar->ApplyRestPose();
+	}
+}
+
 void AABVRPawn::BeginPlay()
 {
 	Super::BeginPlay();
@@ -137,6 +172,8 @@ void AABVRPawn::BeginPlay()
 	ChooseTrackingSource();
 
 	SlapSound = UABGameContent::Load(UABGameContent::Get().HandSlap);
+	Avatar->SetParts(AvatarTorso, AvatarHead, AvatarHandL, AvatarHandR, AvatarArmL, AvatarArmR);
+	Avatar->StartTracking();
 	if (Avatar->HasHands())
 	{
 		LeftHandMesh->SetVisibility(false);

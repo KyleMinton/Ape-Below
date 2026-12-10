@@ -1,11 +1,26 @@
 # Swapping models, textures, sounds and animations
 
-Everything the game spawns from code reads one asset:
+The player's gibbon body lives in **`Content/ApeBelow/Core/BP_ABVRPawn`** (see below).
+Everything else the game spawns from code reads one asset:
 **`Content/ApeBelow/Data/DA_GameContent`**. Open it, then drag your own asset into a slot.
 To go back to the placeholder, clear the slot (the little arrow next to it resets it).
 Changes show up the next time you press Play. You don't need to recompile.
 
-## Models
+## Player model
+
+Open `BP_ABVRPawn`. In the Components list, under **Avatar**, are the parts: **AvatarTorso,
+AvatarHead, AvatarHandL, AvatarHandR, AvatarArmL, AvatarArmR**. The viewport shows them
+standing on the floor. Click a part and change its Static Mesh or Materials in Details.
+
+- Pivots: torso at the neck, head at its centre, hands at the palm with fingers along +X.
+  Model the arm 100 cm long along +X: it gets stretched from shoulder to wrist.
+- To nudge placement, click **Avatar** and change Neck Drop, Head Back, Shoulder Offset,
+  Wrist Back, Hand Rotation Offsets or Avatar Scale. Compile and the viewport updates.
+- In game the parts follow your headset and hands, so moving them in the viewport by hand
+  does nothing. Use the Avatar settings instead.
+- Clear a part's mesh to hide it. With no hand meshes you get plain sphere hands.
+
+## Other models
 
 1. Drag your `.fbx` into the Content Browser (a good place is `Content/ApeBelow/Custom/`).
    Tick **Import Materials** and **Import Textures** so your textures come in with it.
@@ -13,7 +28,6 @@ Changes show up the next time you press Play. You don't need to recompile.
 
 | Slot | Notes |
 |---|---|
-| Player Avatar: Torso / Head / Hand Left / Hand Right / Arm | Unrigged parts. Torso pivot at the neck, head pivot at its centre, hand pivot at the palm with fingers along +X. Model the arm 100 cm long along +X: it gets stretched from shoulder to wrist. To nudge the placement, use **BP_ABVRPawn > Avatar** (Neck Drop, Shoulder Offset, Hand Rotation Offsets). |
 | Monster: Skeletal Mesh | A rigged monster. If you set it, it's used instead of the placeholder shapes. |
 | Monster: Static Mesh | An unrigged monster (it glides and bobs). |
 | Monster Mesh Transform | Moves, turns and scales your monster model. Its feet go at Z = -115. Models from Blender usually need Yaw -90 to face forward. |
@@ -34,7 +48,7 @@ To swap every rock at once, select them all first (right-click one > Select > Se
   - `MI_Rock` is rocks and stalagmites (also world-aligned).
   - `MI_Avatar` is the gibbon parts. `MI_Glowstone` is the crystals.
   - **TextureScale** tiles UV textures. **Color** tints everything. **Roughness** sets how shiny it is.
-- **Force a material** on the avatar, monster or glowstone: use the `... Material` slot in `DA_GameContent`.
+- **Force a material** on the monster or glowstone: use the `... Material` slot in `DA_GameContent`. For the player, set it on the part in `BP_ABVRPawn`.
 
 ## Sounds
 
