@@ -17,6 +17,7 @@ class UABSimulatedTrackingSource;
 class UABPhysicalLocomotionComponent;
 class UABGibbonAvatarComponent;
 class UPointLightComponent;
+class USpotLightComponent;
 class UTextRenderComponent;
 class USoundBase;
 struct FInputActionValue;
@@ -108,9 +109,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UABGibbonAvatarComponent> Avatar;
 
-	/** Dim light the player carries so the cave isn't pitch black. */
+	/** Head torch: a cone of light where the player looks (sits at the eyes, so it never lights its own head). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
-	TObjectPtr<UPointLightComponent> HeadLamp;
+	TObjectPtr<USpotLightComponent> HeadLamp;
+
+	/** Faint glow around the hands and body so the player can always see their own arms. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UPointLightComponent> BodyGlow;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
 	TObjectPtr<UTextRenderComponent> MessageText;

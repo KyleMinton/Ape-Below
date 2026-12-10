@@ -5,6 +5,7 @@
 #include "Player/ABVRPawn.h"
 #include "ApeBelow.h"
 
+#include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "EngineUtils.h"
@@ -52,7 +53,11 @@ void AABHuntGameMode::BeginPlay()
 
 	// -ABHuntTest: automated smoke test. Wakes the Hollow fast, makes a noise at the player
 	// and takes screenshots, so a headless run shows the whole hunt -> catch -> restart loop.
-	if (FParse::Param(FCommandLine::Get(), TEXT("ABHuntTest")))
+	if (FParse::Param(FCommandLine::Get(), TEXT("ABHuntWinTest")))
+	{
+		RunWinTest();
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("ABHuntTest")))
 	{
 		UE_LOG(LogApeBelow, Log, TEXT("ABHuntTest: smoke test mode"));
 		for (TActorIterator<AABHollowApe> It(GetWorld()); It; ++It)
@@ -85,6 +90,51 @@ void AABHuntGameMode::BeginPlay()
 			}
 		}, 2.f, true);
 	}
+}
+
+void AABHuntGameMode::RunWinTest()
+{
+	// -ABHuntWinTest: look at the avatar from outside, then take every glowstone and step onto the lift.
+	UE_LOG(LogApeBelow, Log, TEXT("ABHuntWinTest: start"));
+	for (TActorIterator<AABHollowApe> It(GetWorld()); It; ++It)
+	{
+		It->Freeze();
+	}
+	FTimerHandle Cam, Shot, Collect, Exit, Shot2;
+	GetWorldTimerManager().SetTimer(Cam, [this]()
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		AABVRPawn* Pawn = PC ? Cast<AABVRPawn>(PC->GetPawn()) : nullptr;
+		if (!Pawn)
+		{
+			return;
+		}
+		const FTransform Eye = Pawn->GetEyeTransform();
+		const FVector Fwd = Eye.GetRotation().GetForwardVector().GetSafeNormal2D();
+		const FVector CamLoc = Eye.GetLocation() + Fwd * 160.f + FVector(0.f, 0.f, 10.f);
+		ACameraActor* CamActor = GetWorld()->SpawnActor<ACameraActor>(CamLoc, (Eye.GetLocation() - FVector(0.f, 0.f, 25.f) - CamLoc).Rotation());
+		PC->SetViewTarget(CamActor);
+		UE_LOG(LogApeBelow, Log, TEXT("ABHuntWinTest: outside view of the avatar"));
+	}, 2.f, false);
+	GetWorldTimerManager().SetTimer(Shot, [this]() { if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->ConsoleCommand(TEXT("HighResShot 1280x720")); } }, 3.f, false);
+	GetWorldTimerManager().SetTimer(Collect, [this]()
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		if (PC)
+		{
+			PC->SetViewTarget(PC->GetPawn());
+		}
+		for (TActorIterator<AABOrePickup> It(GetWorld()); It; ++It)
+		{
+			OnOreCollected(PC ? PC->GetPawn() : nullptr);
+		}
+	}, 4.f, false);
+	GetWorldTimerManager().SetTimer(Exit, [this]()
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		OnPlayerAtExit(PC ? PC->GetPawn() : nullptr);
+	}, 6.f, false);
+	GetWorldTimerManager().SetTimer(Shot2, [this]() { if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) { PC->ConsoleCommand(TEXT("HighResShot 1280x720")); } }, 7.f, false);
 }
 
 void AABHuntGameMode::LogReachability()

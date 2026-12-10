@@ -8,6 +8,7 @@
 #include "ApeBelow.h"
 
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -82,13 +83,23 @@ AABVRPawn::AABVRPawn()
 	Avatar = CreateDefaultSubobject<UABGibbonAvatarComponent>(TEXT("Avatar"));
 	Avatar->SetupAttachment(VROrigin);
 
-	HeadLamp = CreateDefaultSubobject<UPointLightComponent>(TEXT("HeadLamp"));
+	HeadLamp = CreateDefaultSubobject<USpotLightComponent>(TEXT("HeadLamp"));
 	HeadLamp->SetupAttachment(Camera);
-	HeadLamp->SetRelativeLocation(FVector(10.f, 0.f, 15.f));
-	HeadLamp->SetLightColor(FLinearColor(0.75f, 0.8f, 1.f));
-	HeadLamp->SetIntensity(2200.f);
-	HeadLamp->SetAttenuationRadius(1200.f);
+	HeadLamp->SetRelativeLocation(FVector(2.f, 0.f, 0.f));
+	HeadLamp->SetLightColor(FLinearColor(0.85f, 0.88f, 1.f));
+	HeadLamp->SetIntensity(9000.f);
+	HeadLamp->SetAttenuationRadius(2200.f);
+	HeadLamp->SetInnerConeAngle(18.f);
+	HeadLamp->SetOuterConeAngle(42.f);
 	HeadLamp->SetCastShadows(false);
+
+	BodyGlow = CreateDefaultSubobject<UPointLightComponent>(TEXT("BodyGlow"));
+	BodyGlow->SetupAttachment(Camera);
+	BodyGlow->SetRelativeLocation(FVector(45.f, 0.f, -45.f));
+	BodyGlow->SetLightColor(FLinearColor(0.7f, 0.75f, 1.f));
+	BodyGlow->SetIntensity(350.f);
+	BodyGlow->SetAttenuationRadius(450.f);
+	BodyGlow->SetCastShadows(false);
 
 	// Text faces -X by default, so turn it to face the camera.
 	MessageText = CreateDefaultSubobject<UTextRenderComponent>(TEXT("MessageText"));

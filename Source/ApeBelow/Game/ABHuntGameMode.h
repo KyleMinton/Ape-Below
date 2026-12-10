@@ -54,6 +54,7 @@ private:
 	void Broadcast(const FString& Message, float Duration, const FLinearColor& Color);
 	void PushObjective();
 	void LogReachability();
+	void RunWinTest();
 
 	EABRoundState RoundState = EABRoundState::Playing;
 	int32 OreCollected = 0;
